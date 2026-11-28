@@ -122,7 +122,23 @@ La decisión se tomará utilizando los criterios definidos en la Tabla 8 de la T
 
 **Decisión final:** Pendiente de las pruebas.
 
-## 9. Conclusiones y mejoras
+## 9. Registro de evidencias
+
+Durante las pruebas de usuarios se podrán recopilar las siguientes evidencias:
+
+Tiempo empleado por cada participante para completar las tareas.
+
+Observaciones sobre las dificultades encontradas durante el uso de la aplicación.
+
+Comentarios y sugerencias de los participantes.
+
+Capturas de pantalla que permitan documentar el funcionamiento de las interfaces.
+
+Las evidencias se utilizarán para analizar los resultados y determinar si se debe perseverar, ajustar o pivotar la propuesta de Cívora.
+
+Se evitará incluir nombres completos u otros datos personales de los participantes.
+
+## 10. Conclusiones y mejoras
 
 Esta sección se completará después de realizar las pruebas con los tres usuarios.
 
