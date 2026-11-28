@@ -32,6 +32,24 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Civora usa la cámara para tomar la foto del problema",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Civora usa tu ubicación para marcar dónde está el problema",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "locationFullAccuracyPermission": "Civora necesita tu ubicación precisa para marcar el lugar exacto del problema",
+          "motionUsagePermission": false
+        }
       ]
     ],
     "experiments": {
