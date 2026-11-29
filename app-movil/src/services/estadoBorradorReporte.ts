@@ -14,7 +14,14 @@ type ListenerReporteEnviado = (reporte: ResumenReporteEnviado) => void;
 
 const UBICACION_INICIAL = 'Pasaje 5, Polígono C';
 
+/** Coordenadas del GPS. Son opcionales: si la dirección se escribe a mano, no hay. */
+export interface CoordenadasBorrador {
+  latitud: number;
+  longitud: number;
+}
+
 let ubicacionActual = UBICACION_INICIAL;
+let coordenadasActuales: CoordenadasBorrador | null = null;
 let contadorReportes = 248;
 
 let ultimoReporteEnviado: ResumenReporteEnviado = {
@@ -40,9 +47,21 @@ export function obtenerUbicacionBorrador(): string {
   return ubicacionActual;
 }
 
-export function actualizarUbicacionBorrador(nuevaUbicacion: string): void {
+/**
+ * Guarda la dirección (texto) y, si vienen del GPS, sus coordenadas.
+ * Llamarla solo con el texto borra las coordenadas anteriores.
+ */
+export function actualizarUbicacionBorrador(
+  nuevaUbicacion: string,
+  coordenadas: CoordenadasBorrador | null = null
+): void {
   ubicacionActual = nuevaUbicacion;
+  coordenadasActuales = coordenadas;
   listenersUbicacion.forEach((listener) => listener(nuevaUbicacion));
+}
+
+export function obtenerCoordenadasBorrador(): CoordenadasBorrador | null {
+  return coordenadasActuales;
 }
 
 export function suscribirUbicacionBorrador(listener: ListenerUbicacion): () => void {
@@ -54,6 +73,7 @@ export function suscribirUbicacionBorrador(listener: ListenerUbicacion): () => v
 
 /** Devuelve la ubicación del borrador a su valor inicial (tras enviar un reporte). */
 export function reiniciarUbicacionBorrador(): void {
+  // Sin coordenadas: se reinician junto con el texto.
   actualizarUbicacionBorrador(UBICACION_INICIAL);
 }
 

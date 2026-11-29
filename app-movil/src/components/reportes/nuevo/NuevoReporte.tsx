@@ -22,6 +22,7 @@ import { BotonPrincipal } from '@/components/ui/BotonPrincipal';
 import { ColoresCivora } from '@/constants/coloresCivora';
 import { useReportes } from '@/context/ReportesContext';
 import {
+  obtenerCoordenadasBorrador,
   obtenerUbicacionBorrador,
   reiniciarUbicacionBorrador,
   suscribirUbicacionBorrador,
@@ -92,6 +93,9 @@ export function NuevoReporte({ alVolver, alEnviarReporte }: NuevoReporteProps) {
       categoria,
       ubicacion: ubicacion.trim(),
       descripcion: descripcion.trim(),
+      // Coordenadas del GPS, solo si se obtuvieron (con dirección manual no hay).
+      latitud: obtenerCoordenadasBorrador()?.latitud,
+      longitud: obtenerCoordenadasBorrador()?.longitud,
     };
 
     setReporteDuplicado(null);
