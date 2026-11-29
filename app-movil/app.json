@@ -50,6 +50,14 @@
           "locationFullAccuracyPermission": "Civora necesita tu ubicación precisa para marcar el lugar exacto del problema",
           "motionUsagePermission": false
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Civora usa tus fotos para adjuntar la imagen del problema",
+          "cameraPermission": "Civora usa la cámara para tomar la foto del problema",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {
