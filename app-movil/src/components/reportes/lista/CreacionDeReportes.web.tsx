@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
@@ -15,6 +16,7 @@ import type {
   PestanaInferiorCivora,
   ReporteVecinal,
 } from '@/types/reportes';
+import { RUTAS_CIVORA } from '@/types/rutas';
 
 export interface CreacionDeReportesProps {
   nombreResidencial?: string;
@@ -66,8 +68,18 @@ export function CreacionDeReportes({
   const manejarCambioPestana = (pestana: PestanaInferiorCivora) => {
     setPestanaActiva(pestana);
     if (pestana === 'reportar') {
-      alPresionarReportar?.();
+      if (alPresionarReportar) {
+        alPresionarReportar();
+      } else {
+        router.push(RUTAS_CIVORA.nuevoReporte);
+      }
+      return;
     }
+    if (pestana === 'mis_reportes') {
+      router.push(RUTAS_CIVORA.misReportes);
+      return;
+    }
+    router.replace(RUTAS_CIVORA.inicio);
   };
 
   return (

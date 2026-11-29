@@ -6,17 +6,27 @@ import { Pressable, Text, View } from 'react-native';
 import { EtiquetaEstadoReporte } from '@/components/reportes/EtiquetaEstadoReporte';
 import { ColoresCivora } from '@/constants/coloresCivora';
 import type { ReporteVecinal } from '@/types/reportes';
+import { rutaDetalleReporte } from '@/types/rutas';
 
 interface TarjetaMiReporteProps {
   reporte: ReporteVecinal;
+  alPresionar?: (reporte: ReporteVecinal) => void;
 }
 
-export function TarjetaMiReporte({ reporte }: TarjetaMiReporteProps) {
+export function TarjetaMiReporte({ reporte, alPresionar }: TarjetaMiReporteProps) {
+  const manejarPresionar = () => {
+    if (alPresionar) {
+      alPresionar(reporte);
+      return;
+    }
+    router.push(rutaDetalleReporte(reporte.id));
+  };
+
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Ver seguimiento de ${reporte.titulo}`}
-      onPress={() => router.push({ pathname: '/reporte/[id]', params: { id: reporte.id } })}
+      onPress={manejarPresionar}
       className="overflow-hidden rounded-2xl border border-civora-border bg-civora-card active:opacity-80">
       <View className="flex-row gap-3 p-3">
         {reporte.imagenUrl ? (
