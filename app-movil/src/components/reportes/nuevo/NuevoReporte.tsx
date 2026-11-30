@@ -64,7 +64,14 @@ export function NuevoReporte({ alVolver, alEnviarReporte }: NuevoReporteProps) {
     []
   );
 
-  useEffect(() => suscribirUbicacionBorrador(setUbicacion), []);
+  useEffect(
+    () =>
+      suscribirUbicacionBorrador((nueva) => {
+        setUbicacion(nueva);
+        if (nueva.trim()) setErrorEnvio(null);
+      }),
+    []
+  );
 
   const manejarVolver = () => {
     if (alVolver) {
@@ -84,6 +91,12 @@ export function NuevoReporte({ alVolver, alEnviarReporte }: NuevoReporteProps) {
 
     if (!fotoUrl) {
       setErrorEnvio('Agrega una foto del problema para enviar el reporte.');
+      setMostrarErrorEnvio(false);
+      return;
+    }
+
+    if (!ubicacion.trim()) {
+      setErrorEnvio('Agrega la ubicación del problema para enviar el reporte.');
       setMostrarErrorEnvio(false);
       return;
     }
@@ -131,6 +144,11 @@ export function NuevoReporte({ alVolver, alEnviarReporte }: NuevoReporteProps) {
   const manejarPresionarEnviar = () => {
     if (!fotoUrl) {
       setErrorEnvio('Agrega una foto del problema para enviar el reporte.');
+      return;
+    }
+
+    if (!ubicacion.trim()) {
+      setErrorEnvio('Agrega la ubicación del problema para enviar el reporte.');
       return;
     }
 

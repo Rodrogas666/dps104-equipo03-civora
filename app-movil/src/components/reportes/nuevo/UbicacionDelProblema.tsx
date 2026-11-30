@@ -232,7 +232,9 @@ export function UbicacionDelProblema({
                     className="text-sm font-bold text-civora-text outline-none"
                   />
                 ) : (
-                  <Text className="text-sm font-bold text-civora-text">{direccion}</Text>
+                  <Text className="text-sm font-bold text-civora-text">
+                    {direccion || (buscando ? 'Buscando tu ubicación…' : 'Sin ubicación todavía')}
+                  </Text>
                 )}
                 <Text className="mt-0.5 text-xs text-civora-muted">
                   {coordenadas ? 'Ubicación detectada por GPS' : nombreResidencial}

@@ -12,7 +12,8 @@ export interface ResumenReporteEnviado {
 type ListenerUbicacion = (ubicacion: string) => void;
 type ListenerReporteEnviado = (reporte: ResumenReporteEnviado) => void;
 
-const UBICACION_INICIAL = 'Pasaje 5, Polígono C';
+// Sin ubicación al empezar: el usuario debe usar el GPS o escribirla (es obligatoria).
+const UBICACION_INICIAL = '';
 
 /** Coordenadas del GPS. Son opcionales: si la dirección se escribe a mano, no hay. */
 export interface CoordenadasBorrador {
