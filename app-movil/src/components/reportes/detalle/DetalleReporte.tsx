@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,15 +11,71 @@ import { BotonPrincipal } from '@/components/ui/BotonPrincipal';
 import { ColoresCivora } from '@/constants/coloresCivora';
 import { useReportes } from '@/context/ReportesContext';
 import { useSesion } from '@/context/SesionContext';
+import { obtenerReporte } from '@/services/reportesService';
+import type { ReporteVecinal } from '@/types/reportes';
+import { RUTAS_CIVORA } from '@/types/rutas';
 
-export function DetalleReporte({ id }: { id: string }) {
+export interface DetalleReporteProps {
+  id: string;
+  alVolver?: () => void;
+}
+
+export function DetalleReporte({ id, alVolver }: DetalleReporteProps) {
   const { reportes, cargando, cambiarEstado } = useReportes();
   const { rol } = useSesion();
-  const reporte = reportes.find((r) => r.id === id);
+  const reporteEnContexto = reportes.find((r) => r.id === id);
+
+  const [consultaServicio, setConsultaServicio] = useState<{
+    idConsultado: string;
+    reporte: ReporteVecinal | null;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!id || reporteEnContexto) {
+      return;
+    }
+
+    let cancelado = false;
+
+    void obtenerReporte(id)
+      .then((encontrado) => {
+        if (!cancelado) {
+          setConsultaServicio({ idConsultado: id, reporte: encontrado });
+        }
+      })
+      .catch(() => {
+        if (!cancelado) {
+          setConsultaServicio({ idConsultado: id, reporte: null });
+        }
+      });
+
+    return () => {
+      cancelado = true;
+    };
+  }, [id, reporteEnContexto]);
+
+  const reporteServicio =
+    consultaServicio?.idConsultado === id ? consultaServicio.reporte : null;
+  const buscandoEnServicio =
+    Boolean(id) && !reporteEnContexto && consultaServicio?.idConsultado !== id;
+
+  const reporte = reporteEnContexto ?? reporteServicio;
+
+  // Si la foto no carga (URL rota o inaccesible), se muestra el ícono en vez de un recuadro vacío.
+  const [urlFallida, setUrlFallida] = useState<string | null>(null);
+  const mostrarFoto = Boolean(reporte?.imagenUrl) && reporte?.imagenUrl !== urlFallida;
+  const estaCargando = (cargando || buscandoEnServicio) && !reporte;
 
   const volver = () => {
-    if (router.canGoBack()) router.back();
-    else router.replace('/inicio');
+    if (alVolver) {
+      alVolver();
+      return;
+    }
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace(RUTAS_CIVORA.inicio);
+    }
   };
 
   return (
@@ -40,23 +97,35 @@ export function DetalleReporte({ id }: { id: string }) {
         <Text className="text-xl font-bold text-civora-text">Detalle del reporte</Text>
       </View>
 
-      {cargando && !reporte ? (
+      {estaCargando ? (
         <View className="items-center py-10">
           <ActivityIndicator color={ColoresCivora.primary} />
+          <Text className="mt-3 text-xs text-civora-muted">Cargando detalle del reporte…</Text>
         </View>
       ) : !reporte ? (
-        <View className="gap-3 px-6 pt-6">
-          <Text className="text-sm text-civora-text">Este reporte ya no existe.</Text>
-          <BotonPrincipal texto="Volver a la lista" onPress={() => router.replace('/inicio')} />
+        <View className="mx-6 mt-6 gap-3 rounded-2xl border border-civora-border bg-civora-card p-5">
+          <Text className="text-base font-bold text-civora-text">Reporte no encontrado</Text>
+          <Text className="text-sm leading-5 text-civora-muted">
+            {id
+              ? `No encontramos ningún reporte con el identificador "${id}". Puede que haya sido eliminado o que el enlace no sea válido.`
+              : 'No se recibió un identificador de reporte válido.'}
+          </Text>
+          <BotonPrincipal
+            texto="Volver a la lista"
+            onPress={() => router.replace(RUTAS_CIVORA.inicio)}
+          />
         </View>
       ) : (
-        <ScrollView contentContainerClassName="gap-4 px-6 pb-8 pt-2" showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerClassName="gap-4 px-6 pb-8 pt-2"
+          showsVerticalScrollIndicator={false}>
           <View className="overflow-hidden rounded-2xl bg-civora-surface">
-            {reporte.imagenUrl ? (
+            {mostrarFoto ? (
               <Image
                 source={{ uri: reporte.imagenUrl }}
                 contentFit="cover"
                 transition={200}
+                onError={() => setUrlFallida(reporte.imagenUrl)}
                 style={{ width: '100%', height: 200 }}
               />
             ) : (
@@ -107,7 +176,7 @@ export function DetalleReporte({ id }: { id: string }) {
           <BotonPrincipal
             texto="Volver a la lista"
             variante="secundario"
-            onPress={() => router.replace('/inicio')}
+            onPress={() => router.replace(RUTAS_CIVORA.inicio)}
           />
         </ScrollView>
       )}

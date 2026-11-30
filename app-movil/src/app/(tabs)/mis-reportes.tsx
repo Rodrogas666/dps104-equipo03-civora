@@ -1,4 +1,4 @@
-
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,6 +9,7 @@ import { ResumenReportes } from '@/components/reportes/lista/ResumenReportes';
 import { BotonPrincipal } from '@/components/ui/BotonPrincipal';
 import { ColoresCivora } from '@/constants/coloresCivora';
 import { useReportes } from '@/context/ReportesContext';
+import { rutaDetalleReporte } from '@/types/rutas';
 
 export default function MisReportesScreen() {
   const { reportes, cargando, error, recargar } = useReportes();
@@ -99,7 +100,10 @@ export default function MisReportesScreen() {
               }}
             />
 
-            <ListaMisReportes reportes={reportesFiltrados} />
+            <ListaMisReportes
+              reportes={reportesFiltrados}
+              alSeleccionarReporte={(reporte) => router.push(rutaDetalleReporte(reporte.id))}
+            />
           </>
         )}
       </ScrollView>

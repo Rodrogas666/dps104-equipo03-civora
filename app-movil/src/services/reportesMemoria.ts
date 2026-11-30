@@ -35,6 +35,8 @@ export async function crearReporte(datos: DatosNuevoReporte): Promise<ReporteVec
     fechaHora: formatearFechaHora(new Date()),
     imagenUrl: datos.fotoUrl ?? FOTO_POR_DEFECTO,
     descripcion: datos.descripcion || undefined,
+    latitud: datos.latitud,
+    longitud: datos.longitud,
     esMio: true,
   };
   reportes = [nuevo, ...reportes];

@@ -5,9 +5,10 @@ import type { ReporteVecinal } from '@/types/reportes';
 
 interface ListaMisReportesProps {
   reportes: ReporteVecinal[];
+  alSeleccionarReporte?: (reporte: ReporteVecinal) => void;
 }
 
-export function ListaMisReportes({ reportes }: ListaMisReportesProps) {
+export function ListaMisReportes({ reportes, alSeleccionarReporte }: ListaMisReportesProps) {
   if (reportes.length === 0) {
     return (
       <View className="mt-6 items-center rounded-2xl border border-civora-border bg-civora-card p-6">
@@ -25,7 +26,11 @@ export function ListaMisReportes({ reportes }: ListaMisReportesProps) {
   return (
     <View className="mt-4 gap-3.5">
       {reportes.map((reporte) => (
-        <TarjetaMiReporte key={reporte.id} reporte={reporte} />
+        <TarjetaMiReporte
+          key={reporte.id}
+          reporte={reporte}
+          alPresionar={alSeleccionarReporte}
+        />
       ))}
     </View>
   );

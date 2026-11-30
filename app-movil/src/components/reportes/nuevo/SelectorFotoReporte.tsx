@@ -1,8 +1,11 @@
 import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { ColoresCivora } from '@/constants/coloresCivora';
+import { actualizarFotoReporte } from '@/services/estadoFotoReporte';
+import { elegirFotoDeGaleria, MENSAJE_ERROR_GALERIA } from '@/services/galeriaFotos';
 
 interface SelectorFotoReporteProps {
   fotoUrl: string | null;
@@ -13,6 +16,19 @@ export function SelectorFotoReporte({
   fotoUrl,
   alCambiarFoto,
 }: SelectorFotoReporteProps) {
+  const [errorGaleria, setErrorGaleria] = useState<string | null>(null);
+
+  // Alternativa a la cámara (por ejemplo, si se negó el permiso): elegir de la galería.
+  const manejarElegirDeGaleria = async () => {
+    setErrorGaleria(null);
+    try {
+      const uri = await elegirFotoDeGaleria();
+      if (uri) actualizarFotoReporte(uri);
+    } catch {
+      setErrorGaleria(MENSAJE_ERROR_GALERIA);
+    }
+  };
+
   return (
     <View className="flex-row items-center gap-4">
       <Pressable
@@ -58,6 +74,22 @@ export function SelectorFotoReporte({
             {fotoUrl ? 'Cambiar foto' : 'Tomar o elegir foto'}
           </Text>
         </Pressable>
+
+        <Pressable
+          onPress={() => void manejarElegirDeGaleria()}
+          accessibilityRole="button"
+          className="cursor-pointer flex-row items-center gap-1.5 self-start active:opacity-75">
+          <SymbolView
+            name={{ ios: 'photo.on.rectangle', android: 'photo_library', web: 'photo_library' }}
+            size={17}
+            tintColor={ColoresCivora.primary}
+          />
+          <Text className="text-sm font-semibold text-civora-primary">Elegir de galería</Text>
+        </Pressable>
+
+        {errorGaleria ? (
+          <Text className="text-xs font-semibold text-red-700">{errorGaleria}</Text>
+        ) : null}
       </View>
     </View>
   );

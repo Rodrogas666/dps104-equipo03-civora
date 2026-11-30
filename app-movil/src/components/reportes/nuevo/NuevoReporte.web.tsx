@@ -1,8 +1,10 @@
+
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { ErrorEnvioReporte } from '@/components/permisos/ErrorEnvioReporte';
 import { ModalPosibleDuplicado } from '@/components/reportes/nuevo/ModalPosibleDuplicado';
 import { SelectorCategoriaNuevoReporte } from '@/components/reportes/nuevo/SelectorCategoriaNuevoReporte';
 import { SelectorFotoReporte } from '@/components/reportes/nuevo/SelectorFotoReporte';
@@ -17,6 +19,7 @@ import {
 } from '@/services/estadoBorradorReporte';
 import { obtenerFotoReporteActual, suscribirFotoReporte } from '@/services/estadoFotoReporte';
 import type { CategoriaReporte, DatosNuevoReporte, ReporteVecinal } from '@/types/reportes';
+import { rutaDetalleReporte } from '@/types/rutas';
 
 export interface NuevoReporteProps {
   alVolver?: () => void;
@@ -30,6 +33,8 @@ export function NuevoReporte({ alVolver, alEnviarReporte }: NuevoReporteProps) {
   const [descripcion, setDescripcion] = useState('');
   const [reporteDuplicado, setReporteDuplicado] = useState<ReporteVecinal | null>(null);
 
+  const [mostrarErrorEnvio, setMostrarErrorEnvio] = useState(false);
+
   useEffect(() => suscribirFotoReporte(setFotoUrl), []);
   useEffect(() => suscribirUbicacionBorrador(setUbicacion), []);
 
@@ -38,6 +43,7 @@ export function NuevoReporte({ alVolver, alEnviarReporte }: NuevoReporteProps) {
       alVolver();
       return;
     }
+
     if (router.canGoBack()) {
       router.back();
     } else {
@@ -45,17 +51,30 @@ export function NuevoReporte({ alVolver, alEnviarReporte }: NuevoReporteProps) {
     }
   };
 
+  const volverAEditar = () => {
+    setMostrarErrorEnvio(false);
+  };
+
   const confirmarEnvioFinal = () => {
     const ubicacionLimpia = ubicacion.trim();
+
     setReporteDuplicado(null);
-    registrarReporteEnviado(categoria, ubicacionLimpia);
-    alEnviarReporte?.({
-      fotoUrl,
-      categoria,
-      ubicacion: ubicacionLimpia,
-      descripcion: descripcion.trim(),
-    });
-    router.replace('/reporte-enviado');
+    setMostrarErrorEnvio(false);
+
+    try {
+      registrarReporteEnviado(categoria, ubicacionLimpia);
+
+      alEnviarReporte?.({
+        fotoUrl,
+        categoria,
+        ubicacion: ubicacionLimpia,
+        descripcion: descripcion.trim(),
+      });
+
+      router.replace('/reporte-enviado');
+    } catch {
+      setMostrarErrorEnvio(true);
+    }
   };
 
   const manejarPresionarEnviar = () => {
@@ -71,6 +90,19 @@ export function NuevoReporte({ alVolver, alEnviarReporte }: NuevoReporteProps) {
     confirmarEnvioFinal();
   };
 
+  if (mostrarErrorEnvio) {
+    return (
+      <ErrorEnvioReporte
+        tituloReporte={`${categoria} · ${ubicacion.split(',')[0]?.trim() || 'Residencial'}`}
+        ubicacionReporte={ubicacion}
+        imagenUrl={fotoUrl ?? ''}
+        alVolver={volverAEditar}
+        alVolverAEditar={volverAEditar}
+        alReintentarEnvio={confirmarEnvioFinal}
+      />
+    );
+  }
+
   return (
     <View className="flex-1 bg-civora-bg">
       <View className="border-b border-civora-border bg-civora-card px-5 py-3.5 md:px-8">
@@ -79,13 +111,15 @@ export function NuevoReporte({ alVolver, alEnviarReporte }: NuevoReporteProps) {
             onPress={manejarVolver}
             accessibilityRole="button"
             accessibilityLabel="Volver"
-            className="h-9 w-9 cursor-pointer items-center justify-center rounded-full hover:bg-civora-surface">
+            className="h-9 w-9 cursor-pointer items-center justify-center rounded-full hover:bg-civora-surface"
+          >
             <SymbolView
               name={{ ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' }}
               size={22}
               tintColor={ColoresCivora.text}
             />
           </Pressable>
+
           <Text className="text-xl font-bold text-civora-text">Nuevo reporte</Text>
         </View>
       </View>
@@ -93,14 +127,17 @@ export function NuevoReporte({ alVolver, alEnviarReporte }: NuevoReporteProps) {
       <ScrollView
         className="flex-1"
         contentContainerClassName="mx-auto w-full max-w-2xl px-5 py-6 md:px-8 md:py-10"
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+      >
         <View className="rounded-3xl border border-civora-border bg-civora-card p-6 shadow-sm md:p-8">
           <Text
             role="heading"
             aria-level={1}
-            className="text-2xl font-bold tracking-tight text-civora-text md:text-[28px]">
+            className="text-2xl font-bold tracking-tight text-civora-text md:text-[28px]"
+          >
             Cuéntanos qué sucede
           </Text>
+
           <Text className="mt-1 text-sm text-civora-muted">
             Toma menos de dos minutos.
           </Text>
@@ -125,6 +162,7 @@ export function NuevoReporte({ alVolver, alEnviarReporte }: NuevoReporteProps) {
               <Text className="mb-2 text-sm font-semibold text-civora-text">
                 Descripción (opcional)
               </Text>
+
               <TextInput
                 value={descripcion}
                 onChangeText={setDescripcion}
@@ -139,7 +177,10 @@ export function NuevoReporte({ alVolver, alEnviarReporte }: NuevoReporteProps) {
           </View>
 
           <View className="mt-8">
-            <BotonPrincipal texto="Enviar reporte" onPress={manejarPresionarEnviar} />
+            <BotonPrincipal
+              texto="Enviar reporte"
+              onPress={manejarPresionarEnviar}
+            />
           </View>
         </View>
       </ScrollView>
@@ -147,9 +188,9 @@ export function NuevoReporte({ alVolver, alEnviarReporte }: NuevoReporteProps) {
       <ModalPosibleDuplicado
         visible={Boolean(reporteDuplicado)}
         reporteSimilar={reporteDuplicado}
-        alVerEseReporte={() => {
+        alVerEseReporte={(reporte) => {
           setReporteDuplicado(null);
-          router.replace('/inicio');
+          router.push(rutaDetalleReporte(reporte.id));
         }}
         alEnviarDeTodosModos={confirmarEnvioFinal}
         alCancelar={() => setReporteDuplicado(null)}

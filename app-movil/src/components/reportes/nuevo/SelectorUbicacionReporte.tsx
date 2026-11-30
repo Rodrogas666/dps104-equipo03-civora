@@ -31,7 +31,7 @@ export function SelectorUbicacionReporte({
               {ubicacion || 'Seleccionar ubicación'}
             </Text>
             <Text className="mt-0.5 text-xs font-medium text-civora-primary">
-              Ubicación detectada · Cambiar
+              {ubicacion ? 'Cambiar ubicación' : 'Obligatoria · Toca para agregarla'}
             </Text>
           </View>
         </View>

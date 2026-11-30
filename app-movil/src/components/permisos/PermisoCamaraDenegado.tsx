@@ -1,139 +1,234 @@
-import { SymbolView } from 'expo-symbols';
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useState } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 
 import { BotonPrincipal } from '@/components/ui/BotonPrincipal';
 import { ColoresCivora } from '@/constants/coloresCivora';
+import type { PermisoNativo } from '@/types/permisos';
 
+// Esta interfaz define las propiedades (props) que puede recibir el componente.
+// El signo ? indica que cada propiedad es opcional.
 export interface PermisoCamaraDenegadoProps {
+  permiso?: PermisoNativo;
   alVolver?: () => void;
   alVolverAlReporte?: () => void;
   alAbrirAjustes?: () => void;
 }
 
+// Arreglo con los pasos que se muestran al usuario para habilitar la cámara.
 const PASOS_PERMISO_CAMARA = [
-  '1. Abre los ajustes de civora.',
-  '2. En Permisos, habilita la cámara.',
-  '3. Vuelve a la app y toma la fotografía.',
+  '1. Abre los ajustes de tu dispositivo.',
+  '2. Busca la aplicación Cívora.',
+  '3. Activa el permiso para utilizar la cámara.',
 ];
 
+// Componente principal de la pantalla de permiso de cámara denegado.
+// Recibe las funciones y el estado del permiso mediante props.
 export function PermisoCamaraDenegado({
+  permiso,
   alVolver,
   alVolverAlReporte,
   alAbrirAjustes,
 }: PermisoCamaraDenegadoProps) {
+
+  // Obtiene los espacios seguros del dispositivo.
   const insets = useSafeAreaInsets();
 
+  // Estado local para saber si se está solicitando nuevamente el permiso.
+  // Inicialmente es false porque no se está realizando ninguna solicitud.
+  const [solicitando, setSolicitando] = useState(false);
+
+  // Obtiene el estado del permiso.
+  // Si todavía no se recibe permiso, utiliza 'negado' como valor por defecto.
+  const estado = permiso?.estado ?? 'negado';
+
+  // Comprueba si el permiso fue rechazado definitivamente.
+  const permisoDenegadoDefinitivamente =
+    estado === 'negado-definitivo';
+
+  // El contenido de la pantalla cambia dependiendo del estado del permiso.
+  const titulo = permisoDenegadoDefinitivamente
+    ? 'Activa el permiso de cámara'
+    : 'Tu foto hace la diferencia';
+
+  const descripcion = permisoDenegadoDefinitivamente
+    ? 'El permiso de cámara está bloqueado. Debes habilitarlo desde los ajustes de tu dispositivo.'
+    : 'Necesitamos acceder a tu cámara para que puedas tomar una fotografía y mostrar mejor el problema que deseas reportar.';
+
+  // Función que se ejecuta al presionar el botón principal.
+  const manejarAccion = async () => {
+
+    // Si el permiso está bloqueado definitivamente,
+    // se intenta abrir los ajustes del dispositivo.
+    if (permisoDenegadoDefinitivamente) {
+      if (permiso?.abrirAjustes) {
+        permiso.abrirAjustes();
+      } else {
+        // Si no se recibió esa función dentro de PermisoNativo,
+        // se utiliza la función alternativa recibida por props.
+        alAbrirAjustes?.();
+      }
+
+      return;
+    }
+
+    // Si el permiso no está bloqueado definitivamente,
+    // se intenta solicitarlo nuevamente.
+    if (permiso?.pedir) {
+      try {
+        // Activa el estado de carga antes de solicitar el permiso.
+        setSolicitando(true);
+
+        // await espera a que termine la solicitud asíncrona.
+        await permiso.pedir();
+      } finally {
+        // Se desactiva el estado de carga al terminar.
+        setSolicitando(false);
+      }
+    }
+  };
+
+  // Comprueba si existe una función disponible para ejecutar la acción.
+  // Boolean convierte el resultado en true o false.
+  const puedeEjecutarAccion = permisoDenegadoDefinitivamente
+    ? Boolean(permiso?.abrirAjustes || alAbrirAjustes)
+    : Boolean(permiso?.pedir);
+
+  // Utiliza alVolverAlReporte si existe; de lo contrario, usa alVolver.
+  const manejarVolver = alVolverAlReporte ?? alVolver;
+
   return (
+    // SafeAreaView evita que el contenido quede debajo de elementos
+    // del teléfono como la barra de estado o las áreas de navegación.
     <SafeAreaView
-      edges={['top', 'left', 'right']}
-      style={{ flex: 1, backgroundColor: ColoresCivora.background }}>
-      <View className="flex-1">
-        {/* Encabezado */}
-        <View className="flex-row items-center gap-2 px-4 pb-2 pt-3">
-          <Pressable
-            onPress={alVolver}
-            accessibilityRole="button"
-            accessibilityLabel="Volver"
-            className="h-10 w-10 cursor-pointer items-center justify-center rounded-full active:bg-civora-surface">
-            <SymbolView
-              name={{ ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' }}
-              size={22}
-              tintColor={ColoresCivora.text}
-            />
-          </Pressable>
-          <Text className="text-base font-bold text-civora-text">Acceso a la cámara</Text>
-        </View>
+      className="flex-1"
+      style={{ backgroundColor: ColoresCivora.background }}
+    >
+      {/* ScrollView permite desplazarse si el contenido no cabe en pantalla. */}
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingHorizontal: 24,
+          paddingTop: 24,
+          paddingBottom: 24,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View className="flex-1">
+          {/* Sección superior: icono, título y descripción. */}
+          <View className="items-center mt-6">
+            <View
+              className="h-24 w-24 items-center justify-center rounded-full"
+              style={{ backgroundColor: ColoresCivora.surface }}
+            >
+              <Text className="text-5xl">📷</Text>
+            </View>
 
-        <ScrollView
-          className="flex-1"
-          contentContainerClassName="flex-grow px-5 pb-6 pt-5"
-          showsVerticalScrollIndicator={false}>
-          {/* Ícono principal */}
-          <View className="h-16 w-16 items-center justify-center rounded-2xl bg-civora-accent">
-            <SymbolView
-              name={{ ios: 'camera', android: 'photo_camera', web: 'photo_camera' }}
-              size={28}
-              tintColor={ColoresCivora.primary}
-            />
-          </View>
-
-          {/* Título y descripción */}
-          <Text
-            role="heading"
-            aria-level={1}
-            className="mt-5 text-[28px] font-bold leading-9 tracking-tight text-civora-text">
-            Tu foto hace{'\n'}la diferencia.
-          </Text>
-
-          <Text className="mt-3 text-sm leading-5 text-civora-muted">
-            El acceso a la cámara está desactivado. Actívalo para adjuntar evidencia del problema.
-          </Text>
-
-          {/* Tarjeta de pasos */}
-          <View className="mt-6 rounded-2xl border border-civora-border bg-civora-card p-5">
-            <Text className="text-sm font-bold text-civora-text">
-              Activa el permiso en tu teléfono
+            {/* El título y la descripción cambian según el estado del permiso. */}
+            <Text
+              className="mt-6 text-center text-2xl font-bold"
+              style={{ color: ColoresCivora.text }}
+            >
+              {titulo}
             </Text>
 
-            <View className="mt-3 gap-2.5">
-              {PASOS_PERMISO_CAMARA.map((paso) => (
-                <Text key={paso} className="text-xs leading-5 text-civora-muted">
+            <Text
+              className="mt-3 text-center text-base leading-6"
+              style={{ color: ColoresCivora.muted }}
+            >
+              {descripcion}
+            </Text>
+          </View>
+
+          {/* Tarjeta con instrucciones para habilitar la cámara. */}
+          <View
+            className="mt-8 rounded-2xl p-5"
+            style={{ backgroundColor: ColoresCivora.card }}
+          >
+            <Text
+              className="text-base font-bold"
+              style={{ color: ColoresCivora.text }}
+            >
+              ¿Cómo habilitar el permiso?
+            </Text>
+
+            <View className="mt-4 gap-3">
+              {/* map recorre el arreglo y crea un Text por cada paso.
+                  key identifica cada elemento de la lista para React. */}
+              {PASOS_PERMISO_CAMARA.map((paso, index) => (
+                <Text
+                  key={index}
+                  className="text-sm leading-6"
+                  style={{ color: ColoresCivora.muted }}
+                >
                   {paso}
                 </Text>
               ))}
             </View>
           </View>
 
-          {/* Aviso de privacidad */}
-          <View className="mt-4 flex-row items-center gap-3 rounded-2xl bg-civora-surface px-4 py-3.5">
-            <SymbolView
-              name={{ ios: 'checkmark.shield', android: 'verified_user', web: 'verified_user' }}
-              size={20}
-              tintColor={ColoresCivora.primary}
-            />
-            <Text className="flex-1 text-xs font-medium leading-4 text-civora-primary">
-              La cámara solo se usa cuando decides tomar una foto.
+          {/* Aviso sobre el uso de la cámara y la privacidad. */}
+          <View
+            className="mt-5 rounded-2xl p-4"
+            style={{ backgroundColor: ColoresCivora.surface }}
+          >
+            <Text
+              className="text-sm leading-6"
+              style={{ color: ColoresCivora.text }}
+            >
+              Tu privacidad es importante. La cámara solamente se utiliza
+              cuando decides tomar una fotografía para tu reporte.
             </Text>
           </View>
-
-          {/* Nota secundaria */}
-          <View className="mt-5 flex-row items-start gap-2.5 px-1">
-            <View className="mt-0.5">
-              <SymbolView
-                name={{ ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' }}
-                size={18}
-                tintColor={ColoresCivora.primary}
-              />
-            </View>
-            <View className="flex-1">
-              <Text className="text-xs font-bold text-civora-text">
-                ¿También denegaste la ubicación?
-              </Text>
-              <Text className="mt-0.5 text-xs leading-4 text-civora-muted">
-                Puedes confirmar la dirección del problema.
-              </Text>
-            </View>
-          </View>
-
-          <View className="flex-1" />
-
-          {/* Botón secundario */}
-          <Pressable
-            onPress={alVolverAlReporte}
-            accessibilityRole="button"
-            className="mt-8 w-full cursor-pointer items-center justify-center rounded-2xl border border-civora-border bg-civora-card py-4 hover:bg-civora-bg active:bg-civora-surface">
-            <Text className="text-sm font-bold text-civora-text">Volver al reporte</Text>
-          </Pressable>
-        </ScrollView>
-
-        {/* Barra inferior fija */}
-        <View
-          className="border-t border-civora-border/60 bg-civora-card px-5 pt-3.5"
-          style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
-          <BotonPrincipal texto="Abrir ajustes" onPress={alAbrirAjustes} />
         </View>
-      </View>
+
+        {/* Botones de acción de la pantalla. */}
+        <View className="mt-8 gap-3">
+          <BotonPrincipal
+            // El texto cambia mientras se solicita el permiso
+            // o cuando es necesario abrir los ajustes.
+            texto={
+              solicitando
+                ? 'Solicitando permiso...'
+                : permisoDenegadoDefinitivamente
+                  ? 'Abrir ajustes'
+                  : 'Volver a intentar'
+            }
+            // El botón se deshabilita si no hay una función conectada
+            // o mientras se está procesando la solicitud.
+            disabled={!puedeEjecutarAccion || solicitando}
+            onPress={manejarAccion}
+          />
+
+          {/* Botón secundario para regresar al reporte. */}
+          <Pressable
+            onPress={manejarVolver}
+            disabled={!manejarVolver}
+            className="items-center rounded-xl py-4"
+          >
+            <Text
+              className="font-semibold"
+              style={{
+                color: manejarVolver
+                  ? ColoresCivora.primary
+                  : ColoresCivora.muted,
+              }}
+            >
+              Volver al reporte
+            </Text>
+          </Pressable>
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
