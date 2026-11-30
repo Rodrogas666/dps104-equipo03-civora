@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { EtiquetaEstadoReporte } from '@/components/reportes/EtiquetaEstadoReporte';
@@ -12,16 +13,21 @@ interface TarjetaResumenReporteProps {
 }
 
 export function TarjetaResumenReporte({ reporte, alPresionar }: TarjetaResumenReporteProps) {
+  // Si la foto no carga (URL rota o inaccesible), se muestra el ícono en vez de un recuadro vacío.
+  const [urlFallida, setUrlFallida] = useState<string | null>(null);
+  const mostrarFoto = Boolean(reporte.imagenUrl) && reporte.imagenUrl !== urlFallida;
+
   return (
     <Pressable
       onPress={() => alPresionar?.(reporte)}
       className="flex-row items-center gap-3.5 rounded-2xl border border-civora-border bg-civora-card p-3.5 active:opacity-90">
       <View className="overflow-hidden rounded-xl bg-civora-surface">
-        {reporte.imagenUrl ? (
+        {mostrarFoto ? (
           <Image
             source={{ uri: reporte.imagenUrl }}
             contentFit="cover"
             transition={200}
+            onError={() => setUrlFallida(reporte.imagenUrl)}
             style={{ width: 84, height: 84 }}
           />
         ) : (

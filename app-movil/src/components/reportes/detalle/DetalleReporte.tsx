@@ -60,6 +60,10 @@ export function DetalleReporte({ id, alVolver }: DetalleReporteProps) {
     Boolean(id) && !reporteEnContexto && consultaServicio?.idConsultado !== id;
 
   const reporte = reporteEnContexto ?? reporteServicio;
+
+  // Si la foto no carga (URL rota o inaccesible), se muestra el ícono en vez de un recuadro vacío.
+  const [urlFallida, setUrlFallida] = useState<string | null>(null);
+  const mostrarFoto = Boolean(reporte?.imagenUrl) && reporte?.imagenUrl !== urlFallida;
   const estaCargando = (cargando || buscandoEnServicio) && !reporte;
 
   const volver = () => {
@@ -116,11 +120,12 @@ export function DetalleReporte({ id, alVolver }: DetalleReporteProps) {
           contentContainerClassName="gap-4 px-6 pb-8 pt-2"
           showsVerticalScrollIndicator={false}>
           <View className="overflow-hidden rounded-2xl bg-civora-surface">
-            {reporte.imagenUrl ? (
+            {mostrarFoto ? (
               <Image
                 source={{ uri: reporte.imagenUrl }}
                 contentFit="cover"
                 transition={200}
+                onError={() => setUrlFallida(reporte.imagenUrl)}
                 style={{ width: '100%', height: 200 }}
               />
             ) : (
