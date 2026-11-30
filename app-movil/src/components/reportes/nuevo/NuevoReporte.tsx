@@ -47,6 +47,8 @@ export function NuevoReporte({ alVolver, alEnviarReporte }: NuevoReporteProps) {
   const [enviando, setEnviando] = useState(false);
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
   const [mostrarErrorEnvio, setMostrarErrorEnvio] = useState(false);
+  // true solo si el último envío falló de verdad (no por falta de foto o ubicación).
+  const [envioFallido, setEnvioFallido] = useState(false);
 
   const [fotoUrl, setFotoUrl] = useState<string | null>(() => obtenerFotoReporteActual());
   const [categoria, setCategoria] = useState<CategoriaReporte>('bache');
@@ -126,6 +128,7 @@ export function NuevoReporte({ alVolver, alEnviarReporte }: NuevoReporteProps) {
       setDescripcion('');
       setCategoria('bache');
       setMostrarErrorEnvio(false);
+      setEnvioFallido(false);
 
       router.replace('/reporte-enviado');
     } catch (e) {
@@ -136,6 +139,7 @@ export function NuevoReporte({ alVolver, alEnviarReporte }: NuevoReporteProps) {
       );
 
       setMostrarErrorEnvio(true);
+      setEnvioFallido(true);
     } finally {
       setEnviando(false);
     }
@@ -271,7 +275,7 @@ export function NuevoReporte({ alVolver, alEnviarReporte }: NuevoReporteProps) {
             ) : null}
 
             <BotonPrincipal
-              texto={enviando ? 'Enviando…' : errorEnvio ? 'Reintentar envío' : 'Enviar reporte'}
+              texto={enviando ? 'Enviando…' : envioFallido ? 'Reintentar envío' : 'Enviar reporte'}
               disabled={enviando}
               onPress={manejarPresionarEnviar}
             />
