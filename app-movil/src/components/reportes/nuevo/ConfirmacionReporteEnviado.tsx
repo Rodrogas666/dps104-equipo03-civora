@@ -9,6 +9,7 @@ import { BotonPrincipal } from '@/components/ui/BotonPrincipal';
 import { ColoresCivora } from '@/constants/coloresCivora';
 import { useReportes } from '@/context/ReportesContext';
 import type { ReporteVecinal } from '@/types/reportes';
+import { rutaDetalleReporte, RUTAS_CIVORA } from '@/types/rutas';
 
 export interface ConfirmacionReporteEnviadoProps {
   alVerMiReporte?: (reporte: ReporteVecinal) => void;
@@ -24,7 +25,7 @@ export function ConfirmacionReporteEnviado({
 
   // Si se abre esta pantalla sin haber enviado un reporte, vuelve al inicio.
   useEffect(() => {
-    if (!reporte) router.replace('/inicio');
+    if (!reporte) router.replace(RUTAS_CIVORA.inicio);
   }, [reporte]);
 
   const manejarVolverAlInicio = () => {
@@ -32,7 +33,7 @@ export function ConfirmacionReporteEnviado({
       alVolverAlInicio();
       return;
     }
-    router.replace('/inicio');
+    router.replace(RUTAS_CIVORA.inicio);
   };
 
   const manejarVerReporte = () => {
@@ -41,7 +42,7 @@ export function ConfirmacionReporteEnviado({
       alVerMiReporte(reporte);
       return;
     }
-    router.replace({ pathname: '/reporte/[id]', params: { id: reporte.id } });
+    router.replace(rutaDetalleReporte(reporte.id));
   };
 
   if (!reporte) return null;

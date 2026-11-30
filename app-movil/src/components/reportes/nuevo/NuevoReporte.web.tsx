@@ -19,6 +19,7 @@ import {
 } from '@/services/estadoBorradorReporte';
 import { obtenerFotoReporteActual, suscribirFotoReporte } from '@/services/estadoFotoReporte';
 import type { CategoriaReporte, DatosNuevoReporte, ReporteVecinal } from '@/types/reportes';
+import { rutaDetalleReporte } from '@/types/rutas';
 
 export interface NuevoReporteProps {
   alVolver?: () => void;
@@ -187,9 +188,9 @@ export function NuevoReporte({ alVolver, alEnviarReporte }: NuevoReporteProps) {
       <ModalPosibleDuplicado
         visible={Boolean(reporteDuplicado)}
         reporteSimilar={reporteDuplicado}
-        alVerEseReporte={() => {
+        alVerEseReporte={(reporte) => {
           setReporteDuplicado(null);
-          router.replace('/inicio');
+          router.push(rutaDetalleReporte(reporte.id));
         }}
         alEnviarDeTodosModos={confirmarEnvioFinal}
         alCancelar={() => setReporteDuplicado(null)}
