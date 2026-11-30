@@ -23,6 +23,7 @@ import {
   obtenerUbicacionBorrador,
 } from '@/services/estadoBorradorReporte';
 import { ErrorUbicacion, obtenerUbicacionActual } from '@/services/ubicacionGps';
+import type { ListaRutasCivora } from '@/types/rutas';
 
 export interface UbicacionDelProblemaProps {
   nombreResidencial?: string;
@@ -37,7 +38,7 @@ export function UbicacionDelProblema({
 }: UbicacionDelProblemaProps) {
   const insets = useSafeAreaInsets();
   // Parámetro de ruta: /ubicacion-reporte?modo=manual llega desde "Escribir manualmente".
-  const { modo } = useLocalSearchParams<{ modo?: string }>();
+  const { modo } = useLocalSearchParams<ListaRutasCivora['/ubicacion-reporte']>();
   const entroEnModoManual = modo === 'manual';
 
   const [direccion, setDireccion] = useState(() => obtenerUbicacionBorrador());

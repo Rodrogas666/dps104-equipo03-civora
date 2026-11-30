@@ -58,7 +58,7 @@ export interface ListaRutasCivora {
   '/reportar': undefined;
   '/nuevo-reporte': undefined;
   '/tomar-foto': undefined;
-  '/ubicacion-reporte': undefined;
+  '/ubicacion-reporte': { modo?: 'manual' };
   '/reporte-enviado': undefined;
   '/reporte/[id]': ParametrosDetalleReporte;
   '/perfil': undefined;
