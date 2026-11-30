@@ -2,6 +2,9 @@
  * Implementación en la nube (Supabase). Se usa cuando EXPO_PUBLIC_USAR_NUBE=true.
  * Todas las funciones lanzan Error con un mensaje en español si algo falla.
  */
+import { File } from 'expo-file-system';
+import { Platform } from 'react-native';
+
 import { obtenerSupabase } from '@/lib/supabase';
 import { errorEnEspanol } from '@/services/errores';
 import { FOTO_POR_DEFECTO, formatearFechaHora, tituloReporte } from '@/services/formatoReportes';
@@ -119,11 +122,38 @@ export function obtenerReporte(id: string): Promise<ReporteVecinal | null> {
 
 const BUCKET_FOTOS = 'fotos-reportes';
 
+/** Extensión (sin punto) -> tipo MIME de las fotos que aceptamos. */
+const TIPOS_FOTO: Record<string, string> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  heic: 'image/heic',
+  heif: 'image/heif',
+  webp: 'image/webp',
+};
+
+/** Tipo MIME y extensión reales de la foto: primero el que reporta el sistema, luego la extensión. */
+function tipoDeFoto(archivo: File): { contentType: string; extension: string } {
+  const extensionArchivo = archivo.extension.replace('.', '').toLowerCase();
+  const porMime = Object.entries(TIPOS_FOTO).find(([, mime]) => mime === archivo.type);
+  if (porMime) {
+    const extension = TIPOS_FOTO[extensionArchivo] === porMime[1] ? extensionArchivo : porMime[0];
+    return { contentType: porMime[1], extension };
+  }
+  const porExtension = TIPOS_FOTO[extensionArchivo];
+  if (porExtension) return { contentType: porExtension, extension: extensionArchivo };
+  // Formato desconocido: la cámara y la galería entregan JPEG por defecto.
+  return { contentType: 'image/jpeg', extension: 'jpg' };
+}
+
 /**
- * Sube la foto al bucket `fotos-reportes/<idUsuario>/<fecha>.jpg` y devuelve su URL pública.
+ * Sube la foto al bucket `fotos-reportes/<idUsuario>/<fecha>.<ext>` y devuelve su URL pública.
  * - Sin foto: devuelve la foto por defecto (como en memoria).
  * - URL http(s) (p. ej. las fotos de ejemplo): ya es pública, se usa tal cual.
  * Si la subida falla lanza Error y el reporte NO se crea.
+ *
+ * La foto local (file://) se lee con `File` de expo-file-system: `fetch(uri)` sobre un
+ * archivo local en React Native puede entregar un cuerpo vacío y la foto se subía rota.
  */
 export async function subirFoto(uri: string | null): Promise<string> {
   if (!uri) return FOTO_POR_DEFECTO;
@@ -134,11 +164,30 @@ export async function subirFoto(uri: string | null): Promise<string> {
   if (!idUsuario) fallar({ status: 401 });
 
   try {
-    const contenido = await (await fetch(uri)).arrayBuffer();
-    const ruta = `${idUsuario}/${Date.now()}.jpg`;
+    let contenido: ArrayBuffer;
+    let contentType: string;
+    let extension: string;
+
+    if (Platform.OS === 'web') {
+      // En web la foto llega como blob: y fetch sí entrega su contenido.
+      const blob = await (await fetch(uri)).blob();
+      contenido = await blob.arrayBuffer();
+      contentType = blob.type || 'image/jpeg';
+      extension = Object.keys(TIPOS_FOTO).find((ext) => TIPOS_FOTO[ext] === contentType) ?? 'jpg';
+    } else {
+      const archivo = new File(uri);
+      if (!archivo.exists || archivo.size === 0) {
+        throw new Error('el archivo de la foto no existe o está vacío');
+      }
+      contenido = await archivo.arrayBuffer();
+      ({ contentType, extension } = tipoDeFoto(archivo));
+    }
+    if (contenido.byteLength === 0) throw new Error('no se pudo leer la foto');
+
+    const ruta = `${idUsuario}/${Date.now()}.${extension}`;
     const { error } = await cliente.storage
       .from(BUCKET_FOTOS)
-      .upload(ruta, contenido, { contentType: 'image/jpeg', upsert: false });
+      .upload(ruta, contenido, { contentType, upsert: false });
     if (error) throw error;
     return cliente.storage.from(BUCKET_FOTOS).getPublicUrl(ruta).data.publicUrl;
   } catch (error) {
