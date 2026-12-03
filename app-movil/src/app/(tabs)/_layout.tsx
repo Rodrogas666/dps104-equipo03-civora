@@ -1,8 +1,10 @@
-import { router, Tabs } from 'expo-router';
+import { Redirect, router, Tabs } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import type { ColorValue } from 'react-native';
 
 import { ColoresCivora } from '@/constants/coloresCivora';
+import { useSesion } from '@/context/SesionContext';
+import { USAR_NUBE } from '@/lib/supabase';
 import { PANTALLAS_PESTANAS, RUTAS_CIVORA } from '@/types/rutas';
 
 function icono(nombre: SymbolViewProps['name']) {
@@ -12,6 +14,14 @@ function icono(nombre: SymbolViewProps['name']) {
 }
 
 export default function PestanasLayout() {
+  const { correo, restaurando } = useSesion();
+
+  // Con la nube: si la sesión venció o se cerró, vuelve al acceso.
+  // Mientras se restaura la sesión guardada, correo es null y aún no se sabe si hay sesión.
+  if (USAR_NUBE && !restaurando && !correo) {
+    return <Redirect href={RUTAS_CIVORA.acceso} />;
+  }
+
   return (
     <Tabs
       screenOptions={{
