@@ -9,6 +9,7 @@ import { obtenerSupabase } from '@/lib/supabase';
 import {
   esErrorDeConexion,
   esErrorDeTiempoAgotado,
+  esSesionVencida,
   MENSAJES_ERROR,
   mensajeDeError,
 } from '@/services/errores';
@@ -88,7 +89,10 @@ export async function obtenerPerfil(usuario: User): Promise<PerfilUsuario> {
     .eq('id', usuario.id)
     .returns<FilaPerfil[]>()
     .maybeSingle();
-  if (error) throw new Error(mensajeDeError(error, status));
+  if (error) {
+    cerrarSesionSiVencio(error, status);
+    throw new Error(mensajeDeError(error, status));
+  }
 
   const metadatos = (usuario.user_metadata ?? {}) as Record<string, unknown>;
   const texto = (valor: unknown) => (typeof valor === 'string' && valor.trim() ? valor : '');
@@ -177,6 +181,26 @@ export async function cerrarSesionNube(): Promise<void> {
       claves.filter((clave) => clave.startsWith('sb-') && clave.endsWith('-auth-token'))
     );
   }
+}
+
+let cerrandoPorVencimiento = false;
+
+/**
+ * Si el error es de sesión vencida (401 / "jwt expired"), cierra la sesión local.
+ * Supabase emite entonces SIGNED_OUT y escucharCierreSesionNube avisa a la app.
+ * Usa scope 'local': con el token vencido no hace falta (ni sirve) avisar al servidor.
+ */
+export function cerrarSesionSiVencio(error: unknown, status?: number): void {
+  if (cerrandoPorVencimiento || !esSesionVencida(error, status)) return;
+  cerrandoPorVencimiento = true;
+  obtenerSupabase()
+    .auth.signOut({ scope: 'local' })
+    .catch(() => {
+      // Si falla, la sesión local ya no sirve; el usuario verá el aviso de sesión vencida.
+    })
+    .finally(() => {
+      cerrandoPorVencimiento = false;
+    });
 }
 
 /** Avisa cuando Supabase cierra la sesión (p. ej. token vencido). Devuelve la función para dejar de escuchar. */

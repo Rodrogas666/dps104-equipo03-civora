@@ -6,6 +6,7 @@
 export const MENSAJES_ERROR = {
   sinConexion: 'Sin conexión. Revisa tu Internet e inténtalo de nuevo.',
   tiempoAgotado: 'La conexión tardó demasiado. Inténtalo de nuevo.',
+  sesionVencida: 'Tu sesión venció. Inicia sesión de nuevo.',
   sinPermiso: 'No tienes permiso para hacer esto.',
   noEncontrado: 'No encontramos ese reporte.',
   yaExiste: 'Ese dato ya existe.',
@@ -55,6 +56,23 @@ export function esErrorDeConexion(error: unknown): boolean {
 }
 
 /**
+ * true si el token de la sesión venció o ya no es válido: HTTP 401, código
+ * PGRST301 de PostgREST ("JWT expired") o un mensaje con "jwt expired".
+ * (El 403 es otra cosa: la sesión es válida pero no tiene permiso.)
+ */
+export function esSesionVencida(error: unknown, status?: number): boolean {
+  const datos = (error && typeof error === 'object' ? error : {}) as ErrorConDatos;
+  const codigo = typeof datos.code === 'string' ? datos.code : '';
+  const mensaje = typeof datos.message === 'string' ? datos.message : '';
+  const http = status ?? aNumero(datos.status) ?? aNumero(datos.statusCode);
+  return (
+    http === 401 ||
+    codigo === 'PGRST301' ||
+    /jwt expired|invalid jwt|token (has )?expired|"exp" claim/i.test(mensaje)
+  );
+}
+
+/**
  * @param error  error lanzado o devuelto por Supabase / fetch
  * @param status código HTTP de la respuesta, si se conoce
  */
@@ -68,8 +86,8 @@ export function mensajeDeError(error: unknown, status?: number): string {
   const mensaje = typeof datos.message === 'string' ? datos.message : '';
   const http = status ?? aNumero(datos.status) ?? aNumero(datos.statusCode);
 
+  if (esSesionVencida(error, status)) return MENSAJES_ERROR.sesionVencida;
   if (
-    http === 401 ||
     http === 403 ||
     codigo === '42501' ||
     codigo.startsWith('PGRST3') ||
