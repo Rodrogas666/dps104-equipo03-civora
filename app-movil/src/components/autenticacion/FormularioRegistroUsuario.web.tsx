@@ -9,6 +9,12 @@ import {
 import { type OpcionPestana, SelectorPestanas } from '@/components/ui/SelectorPestanas';
 import type { DatosRegistroUsuario, ModoAutenticacion } from '@/types/autenticacion';
 
+interface ErroresFormulario {
+  correo?: string;
+  contrasena?: string;
+  direccionResidencial?: string;
+}
+
 export interface FormularioRegistroUsuarioProps {
   opcionesModo: OpcionPestana<ModoAutenticacion>[];
   alCambiarModo: (modo: ModoAutenticacion) => void;
@@ -28,13 +34,36 @@ export function FormularioRegistroUsuario({
   const [correo, setCorreo] = useState('');
   const [contrasena, setContrasena] = useState('');
   const [direccionResidencial, setDireccionResidencial] = useState('');
+  const [errores, setErrores] = useState<ErroresFormulario>({});
 
   const manejarEnvio = () => {
+    const nuevosErrores: ErroresFormulario = {};
+    const correoLimpio = correo.trim();
+    const direccionLimpia = direccionResidencial.trim();
+
+    if (!correoLimpio) {
+      nuevosErrores.correo = 'Escribe tu correo';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoLimpio)) {
+      nuevosErrores.correo = 'Escribe un correo electrónico válido';
+    }
+
+    if (contrasena.length < 6) {
+      nuevosErrores.contrasena = 'La contraseña debe tener al menos 6 caracteres';
+    }
+
+    if (!direccionLimpia) {
+      nuevosErrores.direccionResidencial = 'Escribe tu pasaje y polígono';
+    }
+
+    setErrores(nuevosErrores);
+
+    if (Object.keys(nuevosErrores).length > 0) return;
+
     alEnviar?.({
       nombre: nombre.trim(),
-      correo: correo.trim(),
+      correo: correoLimpio,
       contrasena,
-      direccionResidencial: direccionResidencial.trim(),
+      direccionResidencial: direccionLimpia,
     });
   };
 
@@ -64,7 +93,11 @@ export function FormularioRegistroUsuario({
           etiqueta="Correo"
           placeholder="tucorreo@ejemplo.com"
           value={correo}
-          onChangeText={setCorreo}
+          error={errores.correo}
+          onChangeText={(valor) => {
+            setCorreo(valor);
+            setErrores((actuales) => ({ ...actuales, correo: undefined }));
+          }}
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
@@ -78,7 +111,11 @@ export function FormularioRegistroUsuario({
           etiqueta="Contraseña"
           placeholder="Mínimo 6 caracteres"
           value={contrasena}
-          onChangeText={setContrasena}
+          error={errores.contrasena}
+          onChangeText={(valor) => {
+            setContrasena(valor);
+            setErrores((actuales) => ({ ...actuales, contrasena: undefined }));
+          }}
           secureTextEntry
           autoCapitalize="none"
           autoComplete="new-password"
@@ -91,7 +128,14 @@ export function FormularioRegistroUsuario({
           etiqueta="Pasaje y polígono donde vives"
           placeholder="Ej. Pasaje 5, Polígono C"
           value={direccionResidencial}
-          onChangeText={setDireccionResidencial}
+          error={errores.direccionResidencial}
+          onChangeText={(valor) => {
+            setDireccionResidencial(valor);
+            setErrores((actuales) => ({
+              ...actuales,
+              direccionResidencial: undefined,
+            }));
+          }}
           autoCapitalize="words"
           returnKeyType="done"
           onSubmitEditing={manejarEnvio}
