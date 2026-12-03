@@ -1,9 +1,10 @@
-import { SymbolView } from 'expo-symbols';
+
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BannerReportarProblema } from '@/components/reportes/lista/BannerReportarProblema';
-import { BarraNavegacionInferior } from '@/components/reportes/lista/BarraNavegacionInferior';
 import { EstadoSinReportes } from '@/components/reportes/lista/EstadoSinReportes';
 import { FiltrosReportesResidencial } from '@/components/reportes/lista/FiltrosReportesResidencial';
 import { TarjetaResumenReporte } from '@/components/reportes/lista/TarjetaResumenReporte';
@@ -34,6 +35,30 @@ const PESTANAS_WEB: { valor: PestanaInferiorCivora; etiqueta: string }[] = [
   { valor: 'mis_reportes', etiqueta: 'Mis reportes' },
 ];
 
+interface ItemNavegacion {
+  valor: PestanaInferiorCivora;
+  etiqueta: string;
+  icono: SymbolViewProps['name'];
+}
+
+const ITEMS_NAVEGACION: ItemNavegacion[] = [
+  {
+    valor: 'inicio',
+    etiqueta: 'Inicio',
+    icono: { ios: 'house', android: 'home', web: 'home' },
+  },
+  {
+    valor: 'reportar',
+    etiqueta: 'Reportar',
+    icono: { ios: 'plus', android: 'add', web: 'add' },
+  },
+  {
+    valor: 'mis_reportes',
+    etiqueta: 'Mis reportes',
+    icono: { ios: 'doc.text', android: 'description', web: 'description' },
+  },
+];
+
 export function CreacionDeReportes({
   nombreResidencial = 'Residencial Las Palmas',
   inicialUsuario = 'V',
@@ -45,6 +70,8 @@ export function CreacionDeReportes({
   alSeleccionarReporte,
   alPresionarPerfil,
 }: CreacionDeReportesProps) {
+  const insets = useSafeAreaInsets();
+
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState<CategoriaReporte | null>(
     null
   );
@@ -184,11 +211,36 @@ export function CreacionDeReportes({
       </ScrollView>
 
       {/* Navegación inferior en pantallas web estrechas */}
-      <View className="md:hidden">
-        <BarraNavegacionInferior
-          pestanaActiva={pestanaActiva}
-          alCambiarPestana={manejarCambioPestana}
-        />
+      <View
+        className="flex-row items-center justify-around border-t border-civora-border/70 bg-civora-card px-4 pt-2.5 md:hidden"
+        style={{ paddingBottom: Math.max(insets.bottom, 12) }}>
+        {ITEMS_NAVEGACION.map((item) => {
+          const estaActiva = pestanaActiva === item.valor;
+          return (
+            <Pressable
+              key={item.valor}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: estaActiva }}
+              onPress={() => manejarCambioPestana(item.valor)}
+              className={`cursor-pointer items-center justify-center rounded-2xl px-5 py-2 ${
+                estaActiva ? 'bg-civora-surface' : 'bg-transparent'
+              }`}>
+              <SymbolView
+                name={item.icono}
+                size={20}
+                tintColor={estaActiva ? ColoresCivora.primary : ColoresCivora.muted}
+              />
+              <Text
+                className={`mt-1 text-xs ${
+                  estaActiva
+                    ? 'font-semibold text-civora-primary'
+                    : 'font-medium text-civora-muted'
+                }`}>
+                {item.etiqueta}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
     </View>
   );
