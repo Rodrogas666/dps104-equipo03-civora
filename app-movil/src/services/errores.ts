@@ -5,6 +5,7 @@
 
 export const MENSAJES_ERROR = {
   sinConexion: 'Sin conexión. Revisa tu Internet e inténtalo de nuevo.',
+  tiempoAgotado: 'La conexión tardó demasiado. Inténtalo de nuevo.',
   sinPermiso: 'No tienes permiso para hacer esto.',
   noEncontrado: 'No encontramos ese reporte.',
   yaExiste: 'Ese dato ya existe.',
@@ -25,12 +26,27 @@ function aNumero(valor: unknown): number | undefined {
   return typeof numero === 'number' && Number.isFinite(numero) ? numero : undefined;
 }
 
+/**
+ * true si la llamada se cortó por tiempo: el límite de 15 s de lib/supabase.ts
+ * (AbortError, "Tiempo de espera agotado") o un timeout de la red.
+ */
+export function esErrorDeTiempoAgotado(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const { message, name, code } = error as ErrorConDatos;
+  const texto = `${String(name ?? '')} ${String(message ?? '')}`;
+  return (
+    code === 'ABORT_ERR' ||
+    /AbortError|TimeoutError|tiempo de espera agotado|timed? ?out|aborted/i.test(texto)
+  );
+}
+
 /** true si el error parece una falla de red (sin Internet, DNS, tiempo agotado). */
 export function esErrorDeConexion(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
   const { message, name, status } = error as ErrorConDatos;
   const texto = `${String(name ?? '')} ${String(message ?? '')}`;
   return (
+    esErrorDeTiempoAgotado(error) ||
     aNumero(status) === 0 ||
     /network request failed|failed to fetch|fetch failed|network ?error|timed? ?out|AuthRetryableFetchError|ENOTFOUND|ECONNREFUSED/i.test(
       texto
@@ -43,6 +59,8 @@ export function esErrorDeConexion(error: unknown): boolean {
  * @param status código HTTP de la respuesta, si se conoce
  */
 export function mensajeDeError(error: unknown, status?: number): string {
+  // Primero el tiempo agotado: también parece una falla de red, pero el mensaje es distinto.
+  if (esErrorDeTiempoAgotado(error)) return MENSAJES_ERROR.tiempoAgotado;
   if (esErrorDeConexion(error)) return MENSAJES_ERROR.sinConexion;
 
   const datos = (error && typeof error === 'object' ? error : {}) as ErrorConDatos;

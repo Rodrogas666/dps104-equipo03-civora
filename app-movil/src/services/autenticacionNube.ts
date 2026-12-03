@@ -6,7 +6,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { User } from '@supabase/supabase-js';
 
 import { obtenerSupabase } from '@/lib/supabase';
-import { esErrorDeConexion, MENSAJES_ERROR, mensajeDeError } from '@/services/errores';
+import {
+  esErrorDeConexion,
+  esErrorDeTiempoAgotado,
+  MENSAJES_ERROR,
+  mensajeDeError,
+} from '@/services/errores';
 import type { RolUsuario } from '@/types/autenticacion';
 
 export interface PerfilUsuario {
@@ -37,6 +42,7 @@ const SIN_ESPECIFICAR = 'Sin especificar';
 
 /** Traduce los errores de Supabase Auth a mensajes claros en español. */
 export function mensajeErrorAutenticacion(error: unknown): string {
+  if (esErrorDeTiempoAgotado(error)) return MENSAJES_ERROR.tiempoAgotado;
   if (esErrorDeConexion(error)) return MENSAJES_ERROR.sinConexion;
   const datos = (error && typeof error === 'object' ? error : {}) as {
     code?: unknown;
