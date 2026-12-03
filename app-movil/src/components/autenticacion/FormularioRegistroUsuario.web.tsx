@@ -142,7 +142,7 @@ export function FormularioRegistroUsuario({
         />
 
         <Text className="mt-1 text-xs leading-5 text-civora-muted">
-          Tu cuenta es de vecino. La directiva recibe su acceso de la administración.
+          Tu cuenta será de vecino. La directiva la asigna la administración de la residencial.
         </Text>
       </View>
 
