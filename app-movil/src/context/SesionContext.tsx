@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 
@@ -39,6 +40,13 @@ interface SesionValor {
   idUsuario: string | null;
   /** true si al abrir la app se encontró una sesión guardada (solo con la nube). */
   sesionRestaurada: boolean;
+  /**
+   * true mientras se busca la sesión guardada al abrir la app (solo con la nube).
+   * Mientras sea true, correo === null no significa "sin sesión".
+   */
+  restaurando: boolean;
+  /** true si la nube cerró la sesión sola (token vencido); false al volver a entrar. */
+  sesionVencida: boolean;
   /** Lanza Error con un mensaje en español si no se pudo entrar. */
   iniciarSesion: (correo: string, opciones?: OpcionesInicioSesion) => Promise<void>;
   cerrarSesion: () => Promise<void>;
@@ -82,6 +90,11 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   const [residencial, setResidencial] = useState<string>(DATOS_POR_DEFECTO.residencial);
   const [idUsuario, setIdUsuario] = useState<string | null>(null);
   const [sesionRestaurada, setSesionRestaurada] = useState(false);
+  // En memoria no hay nada que restaurar: false desde el inicio.
+  const [restaurando, setRestaurando] = useState(USAR_NUBE);
+  const [sesionVencida, setSesionVencida] = useState(false);
+  // true mientras el usuario cierra sesión a mano: ese SIGNED_OUT no es "sesión vencida".
+  const cierreManual = useRef(false);
 
   const aplicarPerfil = useCallback((perfil: PerfilUsuario) => {
     setIdUsuario(perfil.id);
@@ -115,8 +128,17 @@ export function SesionProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => {
         // Sin red o sesión inválida: el usuario inicia sesión de nuevo.
+      })
+      .finally(() => {
+        // Con o sin perfil (o con error), ya se sabe si hay sesión.
+        if (!cancelado) setRestaurando(false);
       });
-    const dejarDeEscuchar = escucharCierreSesionNube(limpiarSesion);
+    // SIGNED_OUT: si no lo pidió el usuario, la sesión venció (token inválido o vencido).
+    const dejarDeEscuchar = escucharCierreSesionNube(() => {
+      const fueManual = cierreManual.current;
+      limpiarSesion();
+      if (!fueManual) setSesionVencida(true);
+    });
     return () => {
       cancelado = true;
       dejarDeEscuchar();
@@ -125,6 +147,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
 
   const iniciarSesion = useCallback(
     async (nuevoCorreo: string, opciones?: OpcionesInicioSesion) => {
+      setSesionVencida(false);
       if (USAR_NUBE) {
         const perfil = opciones?.crearCuenta
           ? await registrarNube(nuevoCorreo, opciones.contrasena, {
@@ -152,11 +175,16 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   const cerrarSesion = useCallback(async () => {
     // Se limpia primero para que la pantalla de acceso no vuelva a entrar sola.
     limpiarSesion();
+    setSesionVencida(false);
     if (!USAR_NUBE) return;
+    cierreManual.current = true;
     try {
       await cerrarSesionNube();
     } catch {
       // Sin red: la sesión local ya se borró; el token vencerá solo.
+    } finally {
+      // Supabase emite SIGNED_OUT antes de terminar signOut(), así que aquí ya pasó.
+      cierreManual.current = false;
     }
   }, [limpiarSesion]);
 
@@ -169,6 +197,8 @@ export function SesionProvider({ children }: { children: ReactNode }) {
       residencial,
       idUsuario,
       sesionRestaurada,
+      restaurando,
+      sesionVencida,
       iniciarSesion,
       cerrarSesion,
     }),
@@ -180,6 +210,8 @@ export function SesionProvider({ children }: { children: ReactNode }) {
       residencial,
       idUsuario,
       sesionRestaurada,
+      restaurando,
+      sesionVencida,
       iniciarSesion,
       cerrarSesion,
     ]
