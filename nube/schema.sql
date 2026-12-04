@@ -130,6 +130,39 @@ create trigger al_cambiar_estado
   before update on public.reportes
   for each row execute function public.historial_al_cambiar_estado();
 
+-- La directiva solo puede cambiar el estado y la nota de un reporte (ver migracion_columnas_directiva.sql).
+create or replace function public.limitar_columnas_al_actualizar_reporte()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  -- Sin sesión de la app (SQL Editor o administración) no se limita nada.
+  if auth.uid() is null then
+    return new;
+  end if;
+
+  -- Se comparan TODAS las columnas menos las permitidas; así también protege
+  -- las columnas que se agreguen después.
+  if (to_jsonb(new) - 'estado' - 'nota' - 'actualizado_en')
+     is distinct from
+     (to_jsonb(old) - 'estado' - 'nota' - 'actualizado_en') then
+    raise exception 'Solo se puede cambiar el estado y la nota de un reporte'
+      using errcode = '42501';  -- PostgREST responde 403
+  end if;
+
+  return new;
+end;
+$$;
+
+-- El nombre empieza con "a_" para que corra antes que al_cambiar_estado
+-- (los disparadores del mismo momento se ejecutan en orden alfabético).
+drop trigger if exists a_limitar_columnas_reporte on public.reportes;
+create trigger a_limitar_columnas_reporte
+  before update on public.reportes
+  for each row execute function public.limitar_columnas_al_actualizar_reporte();
+
 -- ---------- 3. Seguridad por filas (RLS) ------------------------------
 
 alter table public.perfiles          enable row level security;
