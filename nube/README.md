@@ -21,6 +21,16 @@ Seguridad (RLS): cualquier usuario con sesión ve los reportes; solo el autor cr
 1. En el panel: **SQL Editor > New query**.
 2. Pega todo el contenido de [`schema.sql`](schema.sql) y pulsa **Run**. Se puede ejecutar más de una vez sin romper nada.
 
+## Migraciones
+
+Se ejecutan en **SQL Editor**, en este orden (todas se pueden repetir sin romper nada):
+
+1. [`schema.sql`](schema.sql): crea las tablas, funciones, disparadores, reglas de seguridad y el bucket de fotos.
+2. [`migracion_rls_residencial.sql`](migracion_rls_residencial.sql): limita la lectura y edición de reportes a la residencial del usuario.
+3. [`migracion_columnas_directiva.sql`](migracion_columnas_directiva.sql): hace que la directiva solo pueda cambiar el estado y la nota de un reporte.
+
+[`pruebas/prueba_columnas_directiva.sql`](pruebas/prueba_columnas_directiva.sql) comprueba esa última regla y muestra el resultado en una tabla; no deja datos (cada prueba se deshace sola).
+
 ## 3. Desactivar la confirmación de correo (para pruebas)
 
 **Authentication > Sign In / Providers > Email** y desactiva **Confirm email**. Guarda.
