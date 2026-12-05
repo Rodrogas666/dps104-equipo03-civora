@@ -7,13 +7,14 @@ import { rutaDetalleReporte, RUTAS_CIVORA } from '@/types/rutas';
 
 export default function InicioScreen() {
   const { reportes, cargando, error, recargar } = useReportes();
-  const { nombre, residencial } = useSesion();
+  const { nombre, residencial, rol } = useSesion();
   const inicialUsuario = nombre.trim().charAt(0).toUpperCase() || 'V';
 
   return (
     <CreacionDeReportes
       nombreResidencial={residencial}
       inicialUsuario={inicialUsuario}
+      rol={rol}
       reportes={reportes}
       cargando={cargando}
       error={error}

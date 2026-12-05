@@ -5,10 +5,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BannerReportarProblema } from '@/components/reportes/lista/BannerReportarProblema';
 import { EstadoSinReportes } from '@/components/reportes/lista/EstadoSinReportes';
-import { FiltrosReportesResidencial } from '@/components/reportes/lista/FiltrosReportesResidencial';
+import {
+  estadoInicialFiltroPorRol,
+  FiltrosReportesResidencial,
+} from '@/components/reportes/lista/FiltrosReportesResidencial';
 import { TarjetaResumenReporte } from '@/components/reportes/lista/TarjetaResumenReporte';
 import { BotonPrincipal } from '@/components/ui/BotonPrincipal';
 import { ColoresCivora } from '@/constants/coloresCivora';
+import type { RolUsuario } from '@/types/autenticacion';
 import type {
   CategoriaReporte,
   FiltroEstadoReporte,
@@ -18,6 +22,7 @@ import type {
 export interface CreacionDeReportesProps {
   nombreResidencial?: string;
   inicialUsuario?: string;
+  rol?: RolUsuario;
   reportes?: ReporteVecinal[];
   cargando?: boolean;
   error?: string | null;
@@ -30,6 +35,7 @@ export interface CreacionDeReportesProps {
 export function CreacionDeReportes({
   nombreResidencial = 'Residencial Las Palmas',
   inicialUsuario = 'V',
+  rol = 'vecino',
   reportes = [],
   cargando = false,
   error = null,
@@ -41,7 +47,15 @@ export function CreacionDeReportes({
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState<CategoriaReporte | null>(
     null
   );
-  const [estadoSeleccionado, setEstadoSeleccionado] = useState<FiltroEstadoReporte>('todos');
+  const [estadoSeleccionado, setEstadoSeleccionado] = useState<FiltroEstadoReporte>(() =>
+    estadoInicialFiltroPorRol(rol)
+  );
+  const [rolAnterior, setRolAnterior] = useState<RolUsuario>(rol);
+
+  if (rolAnterior !== rol) {
+    setRolAnterior(rol);
+    setEstadoSeleccionado(estadoInicialFiltroPorRol(rol));
+  }
 
   const reportesFiltrados = useMemo(() => {
     return reportes.filter((reporte) => {
