@@ -6,6 +6,7 @@ import { File } from 'expo-file-system';
 import { Platform } from 'react-native';
 
 import { obtenerSupabase } from '@/lib/supabase';
+import { cerrarSesionSiVencio } from '@/services/autenticacionNube';
 import { errorEnEspanol } from '@/services/errores';
 import { FOTO_POR_DEFECTO, formatearFechaHora, tituloReporte } from '@/services/formatoReportes';
 import type {
@@ -78,6 +79,7 @@ async function conErroresEnEspanol<T>(accion: () => Promise<T>): Promise<T> {
     return await accion();
   } catch (error) {
     if (error instanceof ErrorServicio) throw error;
+    cerrarSesionSiVencio(error);
     throw errorEnEspanol(error);
   }
 }
@@ -86,6 +88,8 @@ async function conErroresEnEspanol<T>(accion: () => Promise<T>): Promise<T> {
 class ErrorServicio extends Error {}
 
 function fallar(error: unknown, status?: number): never {
+  // Sesión vencida (401): se cierra la sesión para volver al acceso.
+  cerrarSesionSiVencio(error, status);
   throw new ErrorServicio(errorEnEspanol(error, status).message);
 }
 
@@ -191,6 +195,7 @@ export async function subirFoto(uri: string | null): Promise<string> {
     if (error) throw error;
     return cliente.storage.from(BUCKET_FOTOS).getPublicUrl(ruta).data.publicUrl;
   } catch (error) {
+    cerrarSesionSiVencio(error);
     throw new ErrorServicio(`No pudimos subir la foto. ${errorEnEspanol(error).message}`);
   }
 }
