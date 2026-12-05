@@ -1,3 +1,4 @@
+
 import { useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -9,16 +10,26 @@ import {
 import { type OpcionPestana, SelectorPestanas } from '@/components/ui/SelectorPestanas';
 import type { DatosRegistroUsuario, ModoAutenticacion } from '@/types/autenticacion';
 
+interface ErroresFormulario {
+  correo?: string;
+  contrasena?: string;
+  direccionResidencial?: string;
+}
+
 export interface FormularioRegistroUsuarioProps {
   opcionesModo: OpcionPestana<ModoAutenticacion>[];
   alCambiarModo: (modo: ModoAutenticacion) => void;
   alEnviar?: (datos: DatosRegistroUsuario) => void;
+  enviando?: boolean;
+  error?: string | null;
 }
 
 export function FormularioRegistroUsuario({
   opcionesModo,
   alCambiarModo,
   alEnviar,
+  enviando = false,
+  error = null,
 }: FormularioRegistroUsuarioProps) {
   const referenciaCorreo = useRef<ReferenciaCampoTexto>(null);
   const referenciaContrasena = useRef<ReferenciaCampoTexto>(null);
@@ -28,13 +39,38 @@ export function FormularioRegistroUsuario({
   const [correo, setCorreo] = useState('');
   const [contrasena, setContrasena] = useState('');
   const [direccionResidencial, setDireccionResidencial] = useState('');
+  const [errores, setErrores] = useState<ErroresFormulario>({});
 
   const manejarEnvio = () => {
+    if (enviando) return;
+
+    const nuevosErrores: ErroresFormulario = {};
+    const correoLimpio = correo.trim();
+    const direccionLimpia = direccionResidencial.trim();
+
+    if (!correoLimpio) {
+      nuevosErrores.correo = 'Escribe tu correo';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoLimpio)) {
+      nuevosErrores.correo = 'Escribe un correo electrónico válido';
+    }
+
+    if (contrasena.length < 6) {
+      nuevosErrores.contrasena = 'La contraseña debe tener al menos 6 caracteres';
+    }
+
+    if (!direccionLimpia) {
+      nuevosErrores.direccionResidencial = 'Escribe tu pasaje y polígono';
+    }
+
+    setErrores(nuevosErrores);
+
+    if (Object.keys(nuevosErrores).length > 0) return;
+
     alEnviar?.({
       nombre: nombre.trim(),
-      correo: correo.trim(),
+      correo: correoLimpio,
       contrasena,
-      direccionResidencial: direccionResidencial.trim(),
+      direccionResidencial: direccionLimpia,
     });
   };
 
@@ -64,7 +100,11 @@ export function FormularioRegistroUsuario({
           etiqueta="Correo"
           placeholder="tucorreo@ejemplo.com"
           value={correo}
-          onChangeText={setCorreo}
+          error={errores.correo}
+          onChangeText={(valor) => {
+            setCorreo(valor);
+            setErrores((actuales) => ({ ...actuales, correo: undefined }));
+          }}
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
@@ -78,7 +118,11 @@ export function FormularioRegistroUsuario({
           etiqueta="Contraseña"
           placeholder="Mínimo 6 caracteres"
           value={contrasena}
-          onChangeText={setContrasena}
+          error={errores.contrasena}
+          onChangeText={(valor) => {
+            setContrasena(valor);
+            setErrores((actuales) => ({ ...actuales, contrasena: undefined }));
+          }}
           secureTextEntry
           autoCapitalize="none"
           autoComplete="new-password"
@@ -91,19 +135,36 @@ export function FormularioRegistroUsuario({
           etiqueta="Pasaje y polígono donde vives"
           placeholder="Ej. Pasaje 5, Polígono C"
           value={direccionResidencial}
-          onChangeText={setDireccionResidencial}
+          error={errores.direccionResidencial}
+          onChangeText={(valor) => {
+            setDireccionResidencial(valor);
+            setErrores((actuales) => ({
+              ...actuales,
+              direccionResidencial: undefined,
+            }));
+          }}
           autoCapitalize="words"
           returnKeyType="done"
           onSubmitEditing={manejarEnvio}
         />
 
         <Text className="mt-1 text-xs leading-5 text-civora-muted">
-          Tu cuenta es de vecino. La directiva recibe su acceso de la administración.
+          Tu cuenta será de vecino. La directiva la asigna la administración de la residencial.
         </Text>
       </View>
 
       <View className="mt-7">
-        <BotonPrincipal texto="Crear cuenta" onPress={manejarEnvio} />
+        {error ? (
+          <Text className="mb-3 text-sm font-semibold text-red-700">
+            {error}
+          </Text>
+        ) : null}
+
+        <BotonPrincipal
+          texto={enviando ? 'Creando cuenta…' : 'Crear cuenta'}
+          disabled={enviando}
+          onPress={manejarEnvio}
+        />
       </View>
     </View>
   );

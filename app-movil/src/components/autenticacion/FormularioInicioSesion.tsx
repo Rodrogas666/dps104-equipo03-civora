@@ -11,6 +11,11 @@ import {
 import { type OpcionPestana, SelectorPestanas } from '@/components/ui/SelectorPestanas';
 import type { DatosInicioSesion, ModoAutenticacion } from '@/types/autenticacion';
 
+interface ErroresFormulario {
+  correo?: string;
+  contrasena?: string;
+}
+
 export interface FormularioInicioSesionProps {
   opcionesModo: OpcionPestana<ModoAutenticacion>[];
   alCambiarModo: (modo: ModoAutenticacion) => void;
@@ -30,12 +35,32 @@ export function FormularioInicioSesion({
 }: FormularioInicioSesionProps) {
   const insets = useSafeAreaInsets();
   const referenciaContrasena = useRef<ReferenciaCampoTexto>(null);
+
   const [correo, setCorreo] = useState('');
   const [contrasena, setContrasena] = useState('');
+  const [errores, setErrores] = useState<ErroresFormulario>({});
 
   const manejarEnvio = () => {
     if (enviando) return;
-    alEnviar?.({ correo: correo.trim(), contrasena });
+
+    const nuevosErrores: ErroresFormulario = {};
+    const correoLimpio = correo.trim();
+
+    if (!correoLimpio) {
+      nuevosErrores.correo = 'Escribe tu correo';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoLimpio)) {
+      nuevosErrores.correo = 'Escribe un correo electrónico válido';
+    }
+
+    if (contrasena.length < 6) {
+      nuevosErrores.contrasena = 'La contraseña debe tener al menos 6 caracteres';
+    }
+
+    setErrores(nuevosErrores);
+
+    if (Object.keys(nuevosErrores).length > 0) return;
+
+    alEnviar?.({ correo: correoLimpio, contrasena });
   };
 
   return (
@@ -59,7 +84,11 @@ export function FormularioInicioSesion({
             etiqueta="Correo"
             placeholder="tucorreo@ejemplo.com"
             value={correo}
-            onChangeText={setCorreo}
+            error={errores.correo}
+            onChangeText={(valor) => {
+              setCorreo(valor);
+              setErrores((actuales) => ({ ...actuales, correo: undefined }));
+            }}
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
@@ -73,7 +102,11 @@ export function FormularioInicioSesion({
             etiqueta="Contraseña"
             placeholder="••••••••"
             value={contrasena}
-            onChangeText={setContrasena}
+            error={errores.contrasena}
+            onChangeText={(valor) => {
+              setContrasena(valor);
+              setErrores((actuales) => ({ ...actuales, contrasena: undefined }));
+            }}
             secureTextEntry
             autoCapitalize="none"
             autoComplete="current-password"
