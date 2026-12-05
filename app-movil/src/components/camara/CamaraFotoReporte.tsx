@@ -1,9 +1,10 @@
+import { CameraView, type FlashMode } from 'expo-camera';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
-import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -13,24 +14,26 @@ import {
 } from '@/components/camara/ControlesCamaraReporte';
 import { MarcoEncuadreCamara } from '@/components/camara/MarcoEncuadreCamara';
 import { ColoresCivora } from '@/constants/coloresCivora';
-import { REPORTES_EJEMPLO_RESIDENCIAL } from '@/constants/reportesEjemplo';
-import { actualizarFotoReporte, obtenerFotoReporteActual } from '@/services/estadoFotoReporte';
+import { usePermisoCamara } from '@/hooks/usePermisoCamara';
+import { actualizarFotoReporte } from '@/services/estadoFotoReporte';
+import { elegirFotoDeGaleria, MENSAJE_ERROR_GALERIA } from '@/services/galeriaFotos';
 
 export interface CamaraFotoReporteProps {
   alVolver?: () => void;
   alConfirmarFoto?: (fotoUrl: string) => void;
 }
 
-const FOTOS_GALERIA_EJEMPLO = REPORTES_EJEMPLO_RESIDENCIAL.map((item) => ({
-  id: item.id,
-  etiqueta: item.titulo,
-  url: item.imagenUrl,
-}));
-
 const SIGUIENTE_FLASH: Record<ModoFlashCamara, ModoFlashCamara> = {
   auto: 'encendido',
   encendido: 'apagado',
   apagado: 'auto',
+};
+
+// Nuestros modos de flash -> valores de la prop `flash` de CameraView.
+const FLASH_EXPO: Record<ModoFlashCamara, FlashMode> = {
+  auto: 'auto',
+  encendido: 'on',
+  apagado: 'off',
 };
 
 export function CamaraFotoReporte({ alVolver, alConfirmarFoto }: CamaraFotoReporteProps) {
@@ -39,13 +42,30 @@ export function CamaraFotoReporte({ alVolver, alConfirmarFoto }: CamaraFotoRepor
   const [modoCaptura, setModoCaptura] = useState<ModoCapturaFoto>('camara');
   const [camaraFrontal, setCamaraFrontal] = useState(false);
   const [mostrarCuadricula, setMostrarCuadricula] = useState(true);
-  const [indiceVistaPrevia, setIndiceVistaPrevia] = useState(0);
   const [fotoCapturada, setFotoCapturada] = useState<string | null>(null);
+  const [capturando, setCapturando] = useState(false);
+  const [errorCamara, setErrorCamara] = useState<string | null>(null);
 
-  const vistaEnVivo =
-    FOTOS_GALERIA_EJEMPLO[indiceVistaPrevia]?.url ??
-    obtenerFotoReporteActual() ??
-    FOTOS_GALERIA_EJEMPLO[0].url;
+  const camaraRef = useRef<CameraView>(null);
+  const permiso = usePermisoCamara();
+  // La cámara solo se monta mientras esta pantalla está en primer plano.
+  const enFoco = useIsFocused();
+  const yaSePidio = useRef(false);
+
+  // 'sin-decidir': al entrar a esta pantalla se pide el permiso una sola vez.
+  useEffect(() => {
+    if (permiso.estado === 'sin-decidir' && !yaSePidio.current) {
+      yaSePidio.current = true;
+      void permiso.pedir();
+    }
+  }, [permiso]);
+
+  // 'negado' o 'negado-definitivo': se va a la pantalla que explica cómo activarlo.
+  useEffect(() => {
+    if (permiso.estado === 'negado' || permiso.estado === 'negado-definitivo') {
+      router.replace('/permiso-camara');
+    }
+  }, [permiso.estado]);
 
   const manejarVolver = () => {
     if (alVolver) {
@@ -59,9 +79,31 @@ export function CamaraFotoReporte({ alVolver, alConfirmarFoto }: CamaraFotoRepor
     }
   };
 
-  const manejarCaptura = () => {
-    // TODO: Sustituir vista previa simulada por expo-camera takePictureAsync()
-    setFotoCapturada(vistaEnVivo);
+  const manejarCaptura = async () => {
+    if (!camaraRef.current || capturando) return;
+    setCapturando(true);
+    setErrorCamara(null);
+    try {
+      const foto = await camaraRef.current.takePictureAsync({ quality: 0.7 });
+      // Solo vista previa: la foto se guarda en el reporte al pulsar "Usar esta foto".
+      setFotoCapturada(foto.uri);
+    } catch {
+      setErrorCamara('No se pudo tomar la foto. Inténtalo de nuevo.');
+    } finally {
+      setCapturando(false);
+    }
+  };
+
+  // Pestaña GALERÍA: selector del sistema (no necesita permiso de cámara ni de fotos).
+  const manejarElegirDeGaleria = async () => {
+    setErrorCamara(null);
+    try {
+      const uri = await elegirFotoDeGaleria();
+      // Igual que con la cámara: primero vista previa, luego "Usar esta foto".
+      if (uri) setFotoCapturada(uri);
+    } catch {
+      setErrorCamara(MENSAJE_ERROR_GALERIA);
+    }
   };
 
   const manejarConfirmacion = () => {
@@ -131,43 +173,62 @@ export function CamaraFotoReporte({ alVolver, alConfirmarFoto }: CamaraFotoRepor
 
         {/* Área principal: Visor de cámara o Galería */}
         {modoCaptura === 'galeria' && !fotoCapturada ? (
-          <ScrollView
-            className="flex-1 px-4 pt-2"
-            contentContainerClassName="pb-6"
-            showsVerticalScrollIndicator={false}>
-            <Text className="mb-3 text-sm font-semibold text-white/90">
-              Selecciona una foto de tu galería
-            </Text>
-
-            <View className="flex-row flex-wrap gap-3">
-              {FOTOS_GALERIA_EJEMPLO.map((item) => (
-                <Pressable
-                  key={item.id}
-                  onPress={() => setFotoCapturada(item.url)}
-                  className="w-[47.5%] overflow-hidden rounded-2xl border border-white/15 bg-civora-cameraSurface active:opacity-80">
-                  <Image
-                    source={{ uri: item.url }}
-                    contentFit="cover"
-                    style={{ width: '100%', height: 150 }}
-                  />
-                  <View className="px-3 py-2.5">
-                    <Text className="text-xs font-semibold text-white" numberOfLines={1}>
-                      {item.etiqueta}
-                    </Text>
-                  </View>
-                </Pressable>
-              ))}
+          <View className="flex-1 px-4 pb-3">
+            <View className="flex-1 items-center justify-center gap-4 rounded-3xl border border-white/15 bg-civora-cameraSurface px-8">
+              <SymbolView
+                name={{ ios: 'photo.on.rectangle', android: 'photo_library', web: 'photo_library' }}
+                size={40}
+                tintColor={ColoresCivora.accent}
+              />
+              <Text className="text-center text-sm font-semibold text-white/90">
+                Elige una foto del problema desde tu galería
+              </Text>
+              <Pressable
+                onPress={() => void manejarElegirDeGaleria()}
+                accessibilityRole="button"
+                className="rounded-2xl bg-civora-accent px-6 py-3.5 active:bg-civora-accentDark">
+                <Text className="text-base font-semibold text-civora-text">Abrir galería</Text>
+              </Pressable>
+              {errorCamara ? (
+                <Text className="text-center text-sm font-semibold text-white">{errorCamara}</Text>
+              ) : null}
             </View>
-          </ScrollView>
+          </View>
         ) : (
           <View className="flex-1 px-4 pb-3">
             <View className="relative flex-1 overflow-hidden rounded-3xl border border-white/15 bg-black">
-              <Image
-                source={{ uri: fotoCapturada ?? vistaEnVivo }}
-                contentFit="cover"
-                transition={200}
-                style={{ width: '100%', height: '100%' }}
-              />
+              {fotoCapturada ? (
+                <Image
+                  source={{ uri: fotoCapturada }}
+                  contentFit="cover"
+                  transition={200}
+                  style={{ width: '100%', height: '100%' }}
+                />
+              ) : permiso.estado === 'concedido' && enFoco ? (
+                <CameraView
+                  ref={camaraRef}
+                  style={{ width: '100%', height: '100%' }}
+                  facing={camaraFrontal ? 'front' : 'back'}
+                  flash={FLASH_EXPO[modoFlash]}
+                  onMountError={() =>
+                    setErrorCamara('No se pudo abrir la cámara. Cierra otras apps que la usen.')
+                  }
+                />
+              ) : (
+                // Mientras el sistema pregunta o se redirige: nunca una pantalla vacía.
+                <View className="flex-1 items-center justify-center gap-3 px-8">
+                  <ActivityIndicator color={ColoresCivora.white} />
+                  <Text className="text-center text-sm text-white/80">
+                    Esperando permiso para usar la cámara…
+                  </Text>
+                </View>
+              )}
+
+              {errorCamara && !fotoCapturada ? (
+                <View className="absolute bottom-4 left-4 right-4 rounded-2xl bg-black/70 px-4 py-3">
+                  <Text className="text-center text-sm font-semibold text-white">{errorCamara}</Text>
+                </View>
+              ) : null}
 
               <MarcoEncuadreCamara
                 mostrarCuadricula={mostrarCuadricula}
@@ -230,11 +291,8 @@ export function CamaraFotoReporte({ alVolver, alConfirmarFoto }: CamaraFotoRepor
               modoCaptura={modoCaptura}
               camaraFrontal={camaraFrontal}
               alCambiarFlash={() => setModoFlash((prev) => SIGUIENTE_FLASH[prev])}
-              alCapturarFoto={manejarCaptura}
-              alVoltearCamara={() => {
-                setCamaraFrontal((prev) => !prev);
-                setIndiceVistaPrevia((prev) => (prev + 1) % FOTOS_GALERIA_EJEMPLO.length);
-              }}
+              alCapturarFoto={() => void manejarCaptura()}
+              alVoltearCamara={() => setCamaraFrontal((prev) => !prev)}
               alCambiarModoCaptura={setModoCaptura}
             />
           )}

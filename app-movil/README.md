@@ -100,4 +100,4 @@ src/
 
 Los archivos `Nombre.web.tsx` son la versión web de `Nombre.tsx`: Metro elige uno u otro según la plataforma, por eso siempre van juntos en la misma carpeta.
 
-Los imports usan el alias `@/` → `src/` (por ejemplo `@/components/ui/BotonPrincipal`).
+Los imports usan el alias `@/` → `src/` (por ejemplo `@/components/ui/BotonPrincipal`)

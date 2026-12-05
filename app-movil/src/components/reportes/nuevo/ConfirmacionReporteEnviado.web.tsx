@@ -6,11 +6,13 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { EtiquetaEstadoReporte } from '@/components/reportes/EtiquetaEstadoReporte';
 import { BotonPrincipal } from '@/components/ui/BotonPrincipal';
 import { ColoresCivora } from '@/constants/coloresCivora';
+import { useReportes } from '@/context/ReportesContext';
 import {
   obtenerUltimoReporteEnviado,
   type ResumenReporteEnviado,
   suscribirUltimoReporteEnviado,
 } from '@/services/estadoBorradorReporte';
+import { rutaDetalleReporte, RUTAS_CIVORA } from '@/types/rutas';
 
 export interface ConfirmacionReporteEnviadoProps {
   alVerMiReporte?: (reporte: ResumenReporteEnviado) => void;
@@ -21,18 +23,21 @@ export function ConfirmacionReporteEnviado({
   alVerMiReporte,
   alVolverAlInicio,
 }: ConfirmacionReporteEnviadoProps) {
-  const [reporte, setReporte] = useState<ResumenReporteEnviado>(() =>
+  const { ultimoCreado } = useReportes();
+  const [reporteBorrador, setReporteBorrador] = useState<ResumenReporteEnviado>(() =>
     obtenerUltimoReporteEnviado()
   );
 
-  useEffect(() => suscribirUltimoReporteEnviado(setReporte), []);
+  useEffect(() => suscribirUltimoReporteEnviado(setReporteBorrador), []);
+
+  const reporte = ultimoCreado ?? reporteBorrador;
 
   const manejarVolverAlInicio = () => {
     if (alVolverAlInicio) {
       alVolverAlInicio();
       return;
     }
-    router.replace('/inicio');
+    router.replace(RUTAS_CIVORA.inicio);
   };
 
   const manejarVerReporte = () => {
@@ -40,7 +45,11 @@ export function ConfirmacionReporteEnviado({
       alVerMiReporte(reporte);
       return;
     }
-    router.replace('/inicio');
+    if (ultimoCreado?.id) {
+      router.replace(rutaDetalleReporte(ultimoCreado.id));
+      return;
+    }
+    router.replace(RUTAS_CIVORA.inicio);
   };
 
   return (

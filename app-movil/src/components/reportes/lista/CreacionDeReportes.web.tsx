@@ -1,4 +1,4 @@
-
+import { router } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
@@ -6,20 +6,26 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BannerReportarProblema } from '@/components/reportes/lista/BannerReportarProblema';
 import { EstadoSinReportes } from '@/components/reportes/lista/EstadoSinReportes';
-import { FiltrosReportesResidencial } from '@/components/reportes/lista/FiltrosReportesResidencial';
+import {
+  estadoInicialFiltroPorRol,
+  FiltrosReportesResidencial,
+} from '@/components/reportes/lista/FiltrosReportesResidencial';
 import { TarjetaResumenReporte } from '@/components/reportes/lista/TarjetaResumenReporte';
 import { BotonPrincipal } from '@/components/ui/BotonPrincipal';
 import { ColoresCivora } from '@/constants/coloresCivora';
+import type { RolUsuario } from '@/types/autenticacion';
 import type {
   CategoriaReporte,
   FiltroEstadoReporte,
   PestanaInferiorCivora,
   ReporteVecinal,
 } from '@/types/reportes';
+import { RUTAS_CIVORA } from '@/types/rutas';
 
 export interface CreacionDeReportesProps {
   nombreResidencial?: string;
   inicialUsuario?: string;
+  rol?: RolUsuario;
   reportes?: ReporteVecinal[];
   cargando?: boolean;
   error?: string | null;
@@ -62,6 +68,7 @@ const ITEMS_NAVEGACION: ItemNavegacion[] = [
 export function CreacionDeReportes({
   nombreResidencial = 'Residencial Las Palmas',
   inicialUsuario = 'V',
+  rol = 'vecino',
   reportes = [],
   cargando = false,
   error = null,
@@ -75,8 +82,16 @@ export function CreacionDeReportes({
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState<CategoriaReporte | null>(
     null
   );
-  const [estadoSeleccionado, setEstadoSeleccionado] = useState<FiltroEstadoReporte>('todos');
+  const [estadoSeleccionado, setEstadoSeleccionado] = useState<FiltroEstadoReporte>(() =>
+    estadoInicialFiltroPorRol(rol)
+  );
+  const [rolAnterior, setRolAnterior] = useState<RolUsuario>(rol);
   const [pestanaActiva, setPestanaActiva] = useState<PestanaInferiorCivora>('inicio');
+
+  if (rolAnterior !== rol) {
+    setRolAnterior(rol);
+    setEstadoSeleccionado(estadoInicialFiltroPorRol(rol));
+  }
 
   const reportesFiltrados = useMemo(() => {
     return reportes.filter((reporte) => {
@@ -93,8 +108,18 @@ export function CreacionDeReportes({
   const manejarCambioPestana = (pestana: PestanaInferiorCivora) => {
     setPestanaActiva(pestana);
     if (pestana === 'reportar') {
-      alPresionarReportar?.();
+      if (alPresionarReportar) {
+        alPresionarReportar();
+      } else {
+        router.push(RUTAS_CIVORA.nuevoReporte);
+      }
+      return;
     }
+    if (pestana === 'mis_reportes') {
+      router.push(RUTAS_CIVORA.misReportes);
+      return;
+    }
+    router.replace(RUTAS_CIVORA.inicio);
   };
 
   return (

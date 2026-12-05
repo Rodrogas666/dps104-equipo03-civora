@@ -12,6 +12,45 @@ import { AppState, Platform } from 'react-native';
 
 export const USAR_NUBE = process.env.EXPO_PUBLIC_USAR_NUBE === 'true';
 
+/** Ninguna llamada a Supabase espera más que esto (sin Internet o red muy lenta). */
+export const TIEMPO_MAXIMO_NUBE_MS = 15000;
+
+/** Texto del error cuando se agota el tiempo; errores.ts lo reconoce para avisar al usuario. */
+export const MENSAJE_TIEMPO_AGOTADO = 'Tiempo de espera agotado (15 s)';
+
+/**
+ * fetch con tiempo máximo: corta la llamada con AbortController a los 15 s.
+ * Respeta la señal que ya traiga la llamada (si alguien la cancela, también se corta).
+ * El error se llama AbortError para que Supabase no reintente la consulta.
+ */
+const fetchConTiempoMaximo: typeof fetch = async (entrada, opciones = {}) => {
+  const controlador = new AbortController();
+  let seAgotoElTiempo = false;
+  const temporizador = setTimeout(() => {
+    seAgotoElTiempo = true;
+    controlador.abort();
+  }, TIEMPO_MAXIMO_NUBE_MS);
+
+  const senalExterna = opciones.signal;
+  const alCancelarFuera = () => controlador.abort();
+  if (senalExterna?.aborted) controlador.abort();
+  else senalExterna?.addEventListener('abort', alCancelarFuera);
+
+  try {
+    return await fetch(entrada, { ...opciones, signal: controlador.signal });
+  } catch (error) {
+    if (seAgotoElTiempo) {
+      const errorTiempo = new Error(MENSAJE_TIEMPO_AGOTADO);
+      errorTiempo.name = 'AbortError';
+      throw errorTiempo;
+    }
+    throw error;
+  } finally {
+    clearTimeout(temporizador);
+    senalExterna?.removeEventListener('abort', alCancelarFuera);
+  }
+};
+
 function crearCliente(): SupabaseClient | null {
   if (!USAR_NUBE) return null;
 
@@ -29,6 +68,7 @@ function crearCliente(): SupabaseClient | null {
   if (Platform.OS === 'web' && typeof window === 'undefined') {
     return createClient(url, claveAnonima, {
       auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+      global: { fetch: fetchConTiempoMaximo },
     });
   }
 
@@ -39,6 +79,7 @@ function crearCliente(): SupabaseClient | null {
       persistSession: true,
       detectSessionInUrl: false,
     },
+    global: { fetch: fetchConTiempoMaximo },
   });
 }
 

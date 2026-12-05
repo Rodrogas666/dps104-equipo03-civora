@@ -2,7 +2,16 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ColoresCivora } from '@/constants/coloresCivora';
+import type { RolUsuario } from '@/types/autenticacion';
 import type { CategoriaReporte, FiltroEstadoReporte } from '@/types/reportes';
+
+/**
+ * Filtro inicial de estado según el rol:
+ * la directiva comienza en "Pendiente" para atender primero lo nuevo; el vecino ve "Todos".
+ */
+export function estadoInicialFiltroPorRol(rol?: RolUsuario): FiltroEstadoReporte {
+  return rol === 'directiva' ? 'pendiente' : 'todos';
+}
 
 interface OpcionCategoria {
   valor: CategoriaReporte;
