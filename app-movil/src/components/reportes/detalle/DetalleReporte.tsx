@@ -164,6 +164,21 @@ export function DetalleReporte({ id, alVolver }: DetalleReporteProps) {
             </View>
           ) : null}
 
+          {reporte.estado === 'pendiente' || reporte.estado === 'en_proceso' ? (
+            <View
+              accessibilityRole="text"
+              className="flex-row items-start gap-3 rounded-2xl border border-civora-border bg-civora-surface p-4">
+              <SymbolView
+                name={{ ios: 'info.circle', android: 'info', web: 'info' }}
+                size={20}
+                tintColor={ColoresCivora.primary}
+              />
+              <Text className="flex-1 text-sm leading-5 text-civora-text">
+                La directiva ya lo registró y está en gestión con la alcaldía.
+              </Text>
+            </View>
+          ) : null}
+
           {reporte.nota ? (
             <View className="rounded-2xl border border-civora-border bg-civora-card p-4">
               <Text className="mb-1 text-sm font-semibold text-civora-text">
