@@ -1,3 +1,4 @@
+
 import { useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -19,12 +20,16 @@ export interface FormularioRegistroUsuarioProps {
   opcionesModo: OpcionPestana<ModoAutenticacion>[];
   alCambiarModo: (modo: ModoAutenticacion) => void;
   alEnviar?: (datos: DatosRegistroUsuario) => void;
+  enviando?: boolean;
+  error?: string | null;
 }
 
 export function FormularioRegistroUsuario({
   opcionesModo,
   alCambiarModo,
   alEnviar,
+  enviando = false,
+  error = null,
 }: FormularioRegistroUsuarioProps) {
   const referenciaCorreo = useRef<ReferenciaCampoTexto>(null);
   const referenciaContrasena = useRef<ReferenciaCampoTexto>(null);
@@ -37,6 +42,8 @@ export function FormularioRegistroUsuario({
   const [errores, setErrores] = useState<ErroresFormulario>({});
 
   const manejarEnvio = () => {
+    if (enviando) return;
+
     const nuevosErrores: ErroresFormulario = {};
     const correoLimpio = correo.trim();
     const direccionLimpia = direccionResidencial.trim();
@@ -147,7 +154,17 @@ export function FormularioRegistroUsuario({
       </View>
 
       <View className="mt-7">
-        <BotonPrincipal texto="Crear cuenta" onPress={manejarEnvio} />
+        {error ? (
+          <Text className="mb-3 text-sm font-semibold text-red-700">
+            {error}
+          </Text>
+        ) : null}
+
+        <BotonPrincipal
+          texto={enviando ? 'Creando cuenta…' : 'Crear cuenta'}
+          disabled={enviando}
+          onPress={manejarEnvio}
+        />
       </View>
     </View>
   );
