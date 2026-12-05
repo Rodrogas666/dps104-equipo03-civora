@@ -1,5 +1,6 @@
+
 import { useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { BotonPrincipal } from '@/components/ui/BotonPrincipal';
 import {
@@ -18,12 +19,16 @@ export interface FormularioInicioSesionProps {
   opcionesModo: OpcionPestana<ModoAutenticacion>[];
   alCambiarModo: (modo: ModoAutenticacion) => void;
   alEnviar?: (datos: DatosInicioSesion) => void;
+  enviando?: boolean;
+  error?: string | null;
 }
 
 export function FormularioInicioSesion({
   opcionesModo,
   alCambiarModo,
   alEnviar,
+  enviando = false,
+  error = null,
 }: FormularioInicioSesionProps) {
   const referenciaContrasena = useRef<ReferenciaCampoTexto>(null);
 
@@ -32,6 +37,8 @@ export function FormularioInicioSesion({
   const [errores, setErrores] = useState<ErroresFormulario>({});
 
   const manejarEnvio = () => {
+    if (enviando) return;
+
     const nuevosErrores: ErroresFormulario = {};
     const correoLimpio = correo.trim();
 
@@ -98,7 +105,17 @@ export function FormularioInicioSesion({
       </View>
 
       <View className="mt-8">
-        <BotonPrincipal texto="Entrar" onPress={manejarEnvio} />
+        {error ? (
+          <Text className="mb-3 text-sm font-semibold text-red-700">
+            {error}
+          </Text>
+        ) : null}
+
+        <BotonPrincipal
+          texto={enviando ? 'Entrando…' : 'Entrar'}
+          disabled={enviando}
+          onPress={manejarEnvio}
+        />
       </View>
     </View>
   );
