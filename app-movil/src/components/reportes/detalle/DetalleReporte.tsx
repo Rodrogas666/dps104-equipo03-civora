@@ -119,6 +119,13 @@ export function DetalleReporte({ id, alVolver }: DetalleReporteProps) {
         <ScrollView
           contentContainerClassName="gap-4 px-6 pb-8 pt-2"
           showsVerticalScrollIndicator={false}>
+          {rol === 'directiva' ? (
+            <PanelDirectiva
+              reporte={reporte}
+              alCambiarEstado={(estado, nota) => cambiarEstado(reporte.id, estado, nota)}
+            />
+          ) : null}
+
           <View className="overflow-hidden rounded-2xl bg-civora-surface">
             {mostrarFoto ? (
               <Image
@@ -164,13 +171,6 @@ export function DetalleReporte({ id, alVolver }: DetalleReporteProps) {
               </Text>
               <Text className="text-sm leading-5 text-civora-text">{reporte.nota}</Text>
             </View>
-          ) : null}
-
-          {rol === 'directiva' ? (
-            <PanelDirectiva
-              reporte={reporte}
-              alCambiarEstado={(estado, nota) => cambiarEstado(reporte.id, estado, nota)}
-            />
           ) : null}
 
           <BotonPrincipal
