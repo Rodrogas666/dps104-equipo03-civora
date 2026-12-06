@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BannerReportarProblema } from '@/components/reportes/lista/BannerReportarProblema';
@@ -28,7 +28,9 @@ export interface CreacionDeReportesProps {
   rol?: RolUsuario;
   reportes?: ReporteVecinal[];
   cargando?: boolean;
+  recargando?: boolean;
   error?: string | null;
+  alRecargar?: () => void;
   alReintentar?: () => void;
   alPresionarReportar?: () => void;
   alSeleccionarReporte?: (reporte: ReporteVecinal) => void;
@@ -71,7 +73,9 @@ export function CreacionDeReportes({
   rol = 'vecino',
   reportes = [],
   cargando = false,
+  recargando = false,
   error = null,
+  alRecargar,
   alReintentar,
   alPresionarReportar,
   alSeleccionarReporte,
@@ -103,7 +107,7 @@ export function CreacionDeReportes({
     });
   }, [reportes, categoriaSeleccionada, estadoSeleccionado]);
 
-  const sinReportes = !cargando && !error && reportes.length === 0;
+  const sinReportes = !cargando && !recargando && !error && reportes.length === 0;
 
   const manejarCambioPestana = (pestana: PestanaInferiorCivora) => {
     setPestanaActiva(pestana);
@@ -180,7 +184,17 @@ export function CreacionDeReportes({
       <ScrollView
         className="flex-1"
         contentContainerClassName="mx-auto w-full max-w-5xl flex-grow px-5 py-6 md:px-8 md:py-8"
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          alRecargar ? (
+            <RefreshControl
+              refreshing={recargando}
+              onRefresh={alRecargar}
+              tintColor={ColoresCivora.primary}
+              colors={[ColoresCivora.primary]}
+            />
+          ) : undefined
+        }>
         {sinReportes ? (
           <EstadoSinReportes alReportarProblema={alPresionarReportar} />
         ) : (
@@ -199,7 +213,7 @@ export function CreacionDeReportes({
             />
 
             <View className="mt-5 flex-row flex-wrap gap-4">
-              {cargando ? (
+              {cargando && !recargando ? (
                 <View className="w-full items-center py-10">
                   <ActivityIndicator color={ColoresCivora.primary} />
                   <Text className="mt-3 text-xs text-civora-muted">Cargando reportes…</Text>
