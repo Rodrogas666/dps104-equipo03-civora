@@ -6,10 +6,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BotonPrincipal } from '@/components/ui/BotonPrincipal';
 import { ColoresCivora } from '@/constants/coloresCivora';
@@ -39,10 +36,6 @@ export function PermisoCamaraDenegado({
   alVolverAlReporte,
   alAbrirAjustes,
 }: PermisoCamaraDenegadoProps) {
-
-  // Obtiene los espacios seguros del dispositivo.
-  const insets = useSafeAreaInsets();
-
   // Estado local para saber si se está solicitando nuevamente el permiso.
   // Inicialmente es false porque no se está realizando ninguna solicitud.
   const [solicitando, setSolicitando] = useState(false);
