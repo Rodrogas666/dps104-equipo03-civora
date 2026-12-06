@@ -161,13 +161,23 @@ export function CreacionDeReportes({
                     />
                   ))
                 ) : (
-                  <View className="items-center rounded-2xl border border-civora-border bg-civora-card px-6 py-8">
-                    <Text className="text-sm font-semibold text-civora-text">
-                      No hay reportes con estos filtros
-                    </Text>
-                    <Text className="mt-1 text-center text-xs text-civora-muted">
-                      Prueba cambiando la categoría o el estado seleccionado.
-                    </Text>
+                  <View className="items-center gap-4 rounded-2xl border border-civora-border bg-civora-card px-6 py-8">
+                    <View className="items-center">
+                      <Text className="text-sm font-semibold text-civora-text">
+                        No hay reportes con este filtro
+                      </Text>
+                      <Text className="mt-1 text-center text-xs text-civora-muted">
+                        Prueba cambiando la categoría o el estado seleccionado.
+                      </Text>
+                    </View>
+                    <BotonPrincipal
+                      texto="Ver todos"
+                      variante="secundario"
+                      onPress={() => {
+                        setCategoriaSeleccionada(null);
+                        setEstadoSeleccionado('todos');
+                      }}
+                    />
                   </View>
                 )}
               </View>

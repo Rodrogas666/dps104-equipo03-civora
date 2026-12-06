@@ -121,6 +121,7 @@ export default function MisReportesScreen() {
             <ListaMisReportes
               reportes={reportesFiltrados}
               alSeleccionarReporte={(reporte) => router.push(rutaDetalleReporte(reporte.id))}
+              alVerTodos={filtroActual !== 'todos' ? () => setFiltroActual('todos') : undefined}
             />
           </>
         )}
