@@ -1,4 +1,5 @@
 import { Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { TarjetaMiReporte } from '@/components/reportes/lista/TarjetaMiReporte';
 import { BotonPrincipal } from '@/components/ui/BotonPrincipal';
@@ -39,12 +40,12 @@ export function ListaMisReportes({
 
   return (
     <View className="mt-4 gap-3.5">
-      {reportes.map((reporte) => (
-        <TarjetaMiReporte
+      {reportes.map((reporte, index) => (
+        <Animated.View
           key={reporte.id}
-          reporte={reporte}
-          alPresionar={alSeleccionarReporte}
-        />
+          entering={FadeInDown.duration(250).delay(Math.min(index, 8) * 40)}>
+          <TarjetaMiReporte reporte={reporte} alPresionar={alSeleccionarReporte} />
+        </Animated.View>
       ))}
     </View>
   );

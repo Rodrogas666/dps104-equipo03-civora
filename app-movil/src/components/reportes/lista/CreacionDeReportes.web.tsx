@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BannerReportarProblema } from '@/components/reportes/lista/BannerReportarProblema';
@@ -226,12 +227,15 @@ export function CreacionDeReportes({
                   ) : null}
                 </View>
               ) : reportesFiltrados.length > 0 ? (
-                reportesFiltrados.map((reporte) => (
+                reportesFiltrados.map((reporte, index) => (
                   <View key={reporte.id} className="w-full md:w-[48.5%]">
-                    <TarjetaResumenReporte
-                      reporte={reporte}
-                      alPresionar={alSeleccionarReporte}
-                    />
+                    <Animated.View
+                      entering={FadeInDown.duration(250).delay(Math.min(index, 8) * 40)}>
+                      <TarjetaResumenReporte
+                        reporte={reporte}
+                        alPresionar={alSeleccionarReporte}
+                      />
+                    </Animated.View>
                   </View>
                 ))
               ) : (
