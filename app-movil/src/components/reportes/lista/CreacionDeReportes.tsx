@@ -1,6 +1,6 @@
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BannerReportarProblema } from '@/components/reportes/lista/BannerReportarProblema';
@@ -25,7 +25,9 @@ export interface CreacionDeReportesProps {
   rol?: RolUsuario;
   reportes?: ReporteVecinal[];
   cargando?: boolean;
+  recargando?: boolean;
   error?: string | null;
+  alRecargar?: () => void;
   alReintentar?: () => void;
   alPresionarReportar?: () => void;
   alSeleccionarReporte?: (reporte: ReporteVecinal) => void;
@@ -38,7 +40,9 @@ export function CreacionDeReportes({
   rol = 'vecino',
   reportes = [],
   cargando = false,
+  recargando = false,
   error = null,
+  alRecargar,
   alReintentar,
   alPresionarReportar,
   alSeleccionarReporte,
@@ -67,7 +71,7 @@ export function CreacionDeReportes({
     });
   }, [reportes, categoriaSeleccionada, estadoSeleccionado]);
 
-  const sinReportes = !cargando && !error && reportes.length === 0;
+  const sinReportes = !cargando && !recargando && !error && reportes.length === 0;
 
   return (
     <SafeAreaView
@@ -77,7 +81,17 @@ export function CreacionDeReportes({
         <ScrollView
           className="flex-1"
           contentContainerClassName="flex-grow px-5 pb-6 pt-3"
-          showsVerticalScrollIndicator={false}>
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            alRecargar ? (
+              <RefreshControl
+                refreshing={recargando}
+                onRefresh={alRecargar}
+                tintColor={ColoresCivora.primary}
+                colors={[ColoresCivora.primary]}
+              />
+            ) : undefined
+          }>
           <View className="flex-row items-center justify-between">
             <Text
               role="heading"
@@ -126,7 +140,7 @@ export function CreacionDeReportes({
               />
 
               <View className="mt-4 gap-3.5">
-                {cargando ? (
+                {cargando && !recargando ? (
                   <View className="items-center py-10">
                     <ActivityIndicator color={ColoresCivora.primary} />
                     <Text className="mt-3 text-xs text-civora-muted">Cargando reportes…</Text>
@@ -147,13 +161,23 @@ export function CreacionDeReportes({
                     />
                   ))
                 ) : (
-                  <View className="items-center rounded-2xl border border-civora-border bg-civora-card px-6 py-8">
-                    <Text className="text-sm font-semibold text-civora-text">
-                      No hay reportes con estos filtros
-                    </Text>
-                    <Text className="mt-1 text-center text-xs text-civora-muted">
-                      Prueba cambiando la categoría o el estado seleccionado.
-                    </Text>
+                  <View className="items-center gap-4 rounded-2xl border border-civora-border bg-civora-card px-6 py-8">
+                    <View className="items-center">
+                      <Text className="text-sm font-semibold text-civora-text">
+                        No hay reportes con este filtro
+                      </Text>
+                      <Text className="mt-1 text-center text-xs text-civora-muted">
+                        Prueba cambiando la categoría o el estado seleccionado.
+                      </Text>
+                    </View>
+                    <BotonPrincipal
+                      texto="Ver todos"
+                      variante="secundario"
+                      onPress={() => {
+                        setCategoriaSeleccionada(null);
+                        setEstadoSeleccionado('todos');
+                      }}
+                    />
                   </View>
                 )}
               </View>

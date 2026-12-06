@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FiltrosReportes, type FiltroMisReportes } from '@/components/reportes/lista/FiltrosReportes';
@@ -15,6 +15,16 @@ export default function MisReportesScreen() {
   const { reportes, cargando, error, recargar } = useReportes();
 
   const [filtroActual, setFiltroActual] = useState<FiltroMisReportes>('todos');
+  const [recargando, setRecargando] = useState(false);
+
+  const manejarRecargar = async () => {
+    setRecargando(true);
+    try {
+      await recargar();
+    } finally {
+      setRecargando(false);
+    }
+  };
 
   const mios = useMemo(
     () => reportes.filter((reporte) => reporte.esMio === true),
@@ -52,8 +62,16 @@ export default function MisReportesScreen() {
       style={{ flex: 1, backgroundColor: ColoresCivora.background }}
     >
       <ScrollView
-        contentContainerClassName="px-5 pb-8 pt-3"
+        contentContainerClassName="flex-grow px-5 pb-8 pt-3"
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={recargando}
+            onRefresh={() => void manejarRecargar()}
+            tintColor={ColoresCivora.primary}
+            colors={[ColoresCivora.primary]}
+          />
+        }
       >
         <Text
           role="heading"
@@ -67,7 +85,7 @@ export default function MisReportesScreen() {
           Tu voz genera cambios
         </Text>
 
-        {cargando ? (
+        {cargando && !recargando ? (
           <View className="items-center py-10">
             <ActivityIndicator color={ColoresCivora.primary} size="large" />
             <Text className="mt-3 text-sm text-civora-muted">
@@ -103,6 +121,7 @@ export default function MisReportesScreen() {
             <ListaMisReportes
               reportes={reportesFiltrados}
               alSeleccionarReporte={(reporte) => router.push(rutaDetalleReporte(reporte.id))}
+              alVerTodos={filtroActual !== 'todos' ? () => setFiltroActual('todos') : undefined}
             />
           </>
         )}
