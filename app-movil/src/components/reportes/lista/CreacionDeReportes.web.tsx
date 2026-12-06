@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BannerReportarProblema } from '@/components/reportes/lista/BannerReportarProblema';
 import { EstadoSinReportes } from '@/components/reportes/lista/EstadoSinReportes';
+import { EsqueletoTarjetaReporte } from '@/components/reportes/lista/EsqueletoTarjetaReporte';
 import {
   estadoInicialFiltroPorRol,
   FiltrosReportesResidencial,
@@ -215,9 +216,15 @@ export function CreacionDeReportes({
 
             <View className="mt-5 flex-row flex-wrap gap-4">
               {cargando && !recargando ? (
-                <View className="w-full items-center py-10">
-                  <ActivityIndicator color={ColoresCivora.primary} />
-                  <Text className="mt-3 text-xs text-civora-muted">Cargando reportes…</Text>
+                <View
+                  accessibilityLabel="Cargando reportes"
+                  accessibilityRole="progressbar"
+                  className="w-full flex-row flex-wrap gap-4">
+                  {[0, 1, 2].map((indice) => (
+                    <View key={indice} className="w-full md:w-[48.5%]">
+                      <EsqueletoTarjetaReporte />
+                    </View>
+                  ))}
                 </View>
               ) : error ? (
                 <View className="w-full gap-3 rounded-2xl border border-civora-border bg-civora-card px-6 py-6">

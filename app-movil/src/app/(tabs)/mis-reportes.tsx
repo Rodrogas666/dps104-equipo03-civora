@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { EsqueletoTarjetaReporte } from '@/components/reportes/lista/EsqueletoTarjetaReporte';
 import { FiltrosReportes, type FiltroMisReportes } from '@/components/reportes/lista/FiltrosReportes';
 import { ListaMisReportes } from '@/components/reportes/lista/ListaMisReportes';
 import { ResumenReportes } from '@/components/reportes/lista/ResumenReportes';
@@ -88,11 +89,14 @@ export default function MisReportesScreen() {
           </Text>
 
           {cargando && !recargando ? (
-            <View className="items-center py-10">
-              <ActivityIndicator color={ColoresCivora.primary} size="large" />
-              <Text className="mt-3 text-sm text-civora-muted">
-                Cargando tus reportes...
-              </Text>
+            <View
+              accessibilityLabel="Cargando reportes"
+              accessibilityRole="progressbar"
+              className="mt-4 gap-3.5"
+            >
+              <EsqueletoTarjetaReporte />
+              <EsqueletoTarjetaReporte />
+              <EsqueletoTarjetaReporte />
             </View>
           ) : error ? (
             <View className="mt-6 gap-3 rounded-2xl border border-civora-border bg-civora-card p-5">
