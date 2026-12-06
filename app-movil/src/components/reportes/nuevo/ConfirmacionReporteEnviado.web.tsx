@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { EtiquetaEstadoReporte } from '@/components/reportes/EtiquetaEstadoReporte';
 import { BotonPrincipal } from '@/components/ui/BotonPrincipal';
@@ -78,11 +79,13 @@ export function ConfirmacionReporteEnviado({
         <View className="rounded-3xl border border-civora-border bg-civora-card p-6 shadow-sm md:p-8">
           <View className="items-center">
             <View className="h-20 w-20 items-center justify-center rounded-full bg-civora-accent">
-              <SymbolView
-                name={{ ios: 'checkmark', android: 'check', web: 'check' }}
-                size={34}
-                tintColor={ColoresCivora.primary}
-              />
+              <Animated.View entering={ZoomIn.duration(300)}>
+                <SymbolView
+                  name={{ ios: 'checkmark', android: 'check', web: 'check' }}
+                  size={34}
+                  tintColor={ColoresCivora.primary}
+                />
+              </Animated.View>
             </View>
 
             <Text

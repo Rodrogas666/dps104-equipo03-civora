@@ -1,10 +1,12 @@
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BannerReportarProblema } from '@/components/reportes/lista/BannerReportarProblema';
 import { EstadoSinReportes } from '@/components/reportes/lista/EstadoSinReportes';
+import { EsqueletoTarjetaReporte } from '@/components/reportes/lista/EsqueletoTarjetaReporte';
 import {
   estadoInicialFiltroPorRol,
   FiltrosReportesResidencial,
@@ -141,9 +143,13 @@ export function CreacionDeReportes({
 
               <View className="mt-4 gap-3.5">
                 {cargando && !recargando ? (
-                  <View className="items-center py-10">
-                    <ActivityIndicator color={ColoresCivora.primary} />
-                    <Text className="mt-3 text-xs text-civora-muted">Cargando reportes…</Text>
+                  <View
+                    accessibilityLabel="Cargando reportes"
+                    accessibilityRole="progressbar"
+                    className="gap-3.5">
+                    <EsqueletoTarjetaReporte />
+                    <EsqueletoTarjetaReporte />
+                    <EsqueletoTarjetaReporte />
                   </View>
                 ) : error ? (
                   <View className="gap-3 rounded-2xl border border-civora-border bg-civora-card px-6 py-6">
@@ -153,12 +159,12 @@ export function CreacionDeReportes({
                     ) : null}
                   </View>
                 ) : reportesFiltrados.length > 0 ? (
-                  reportesFiltrados.map((reporte) => (
-                    <TarjetaResumenReporte
+                  reportesFiltrados.map((reporte, index) => (
+                    <Animated.View
                       key={reporte.id}
-                      reporte={reporte}
-                      alPresionar={alSeleccionarReporte}
-                    />
+                      entering={FadeInDown.duration(250).delay(Math.min(index, 8) * 40)}>
+                      <TarjetaResumenReporte reporte={reporte} alPresionar={alSeleccionarReporte} />
+                    </Animated.View>
                   ))
                 ) : (
                   <View className="items-center gap-4 rounded-2xl border border-civora-border bg-civora-card px-6 py-8">

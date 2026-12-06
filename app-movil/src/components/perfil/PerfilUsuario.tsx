@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ContenedorAdaptable } from '@/components/ui/ContenedorAdaptable';
 import { ColoresCivora } from '@/constants/coloresCivora';
 import { useReportes } from '@/context/ReportesContext';
 import { useSesion } from '@/context/SesionContext';
@@ -77,7 +78,7 @@ export function PerfilUsuario({
     <SafeAreaView
       edges={['top', 'left', 'right']}
       style={{ flex: 1, backgroundColor: ColoresCivora.background }}>
-      <View className="flex-1">
+      <ContenedorAdaptable>
         {/* Encabezado */}
         <View className="flex-row items-center gap-2 px-4 pb-2 pt-3">
           <Pressable
@@ -148,7 +149,7 @@ export function PerfilUsuario({
             <Text className="text-base font-bold text-civora-text">Cerrar sesión</Text>
           </Pressable>
         </View>
-      </View>
+      </ContenedorAdaptable>
     </SafeAreaView>
   );
 }
