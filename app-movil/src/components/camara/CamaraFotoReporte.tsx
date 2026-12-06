@@ -127,6 +127,7 @@ export function CamaraFotoReporte({ alVolver, alConfirmarFoto }: CamaraFotoRepor
               onPress={manejarVolver}
               accessibilityRole="button"
               accessibilityLabel="Volver"
+              hitSlop={8}
               className="h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/10 active:bg-white/20">
               <SymbolView
                 name={{ ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' }}
@@ -147,6 +148,7 @@ export function CamaraFotoReporte({ alVolver, alConfirmarFoto }: CamaraFotoRepor
               onPress={() => setMostrarCuadricula((prev) => !prev)}
               accessibilityRole="button"
               accessibilityLabel="Mostrar u ocultar cuadrícula"
+              hitSlop={8}
               className={`flex-row items-center gap-1.5 rounded-full border px-3 py-1.5 ${
                 mostrarCuadricula
                   ? 'border-civora-accent/60 bg-civora-accent/15'

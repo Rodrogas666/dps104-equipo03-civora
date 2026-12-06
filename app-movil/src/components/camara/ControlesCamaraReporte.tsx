@@ -47,6 +47,7 @@ export function ControlesCamaraReporte({
           onPress={alCambiarFlash}
           accessibilityRole="button"
           accessibilityLabel={`Flash: ${ETIQUETAS_FLASH[modoFlash]}`}
+          hitSlop={8}
           className="cursor-pointer items-center gap-1.5 active:opacity-75">
           <View
             className={`h-12 w-12 items-center justify-center rounded-full border ${
@@ -70,14 +71,23 @@ export function ControlesCamaraReporte({
           onPress={alCapturarFoto}
           accessibilityRole="button"
           accessibilityLabel="Tomar fotografía"
-          className="h-[78px] w-[78px] cursor-pointer items-center justify-center rounded-full border-[4px] border-white/95 p-1.5 active:scale-95">
-          <View className="h-full w-full items-center justify-center rounded-full bg-white active:bg-civora-accent" />
+          hitSlop={12}
+          className="h-[78px] w-[78px] cursor-pointer items-center justify-center rounded-full border-[4px] border-white/95 p-1.5">
+          {({ pressed }) => (
+            <View
+              pointerEvents="none"
+              className={`h-full w-full items-center justify-center rounded-full ${
+                pressed ? 'bg-civora-accent' : 'bg-white'
+              }`}
+            />
+          )}
         </Pressable>
 
         <Pressable
           onPress={alVoltearCamara}
           accessibilityRole="button"
           accessibilityLabel="Cambiar cámara"
+          hitSlop={8}
           className="cursor-pointer items-center gap-1.5 active:opacity-75">
           <View
             className={`h-12 w-12 items-center justify-center rounded-full border ${
@@ -119,6 +129,7 @@ export function ControlesCamaraReporte({
 
           <Pressable
             onPress={() => alCambiarModoCaptura('galeria')}
+            hitSlop={{ top: 8, bottom: 8, right: 8 }}
             className={`cursor-pointer rounded-full px-5 py-2 ${
               modoCaptura === 'galeria' ? 'bg-civora-accent' : 'bg-transparent'
             }`}>
